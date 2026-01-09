@@ -1,0 +1,30 @@
+# Uploads folder
+uploads/*
+!uploads/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+logs/
+*.log
+
+# Outputs
+outputs/*
+!outputs/.gitkeep
+
+# Internal/Secret files - DO NOT PUSH
+SECRET_INTERNAL_DOCUMENTATION.txt
+
+# Audit logs (generated at runtime)
+data/audit_log.json
+
+# Windows null device file
+nul

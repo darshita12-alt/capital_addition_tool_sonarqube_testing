@@ -1,0 +1,1385 @@
+{% extends "base.html" %}
+
+{% block title %}Step 5: Validate Assets - Capital Addition Tool{% endblock %}
+
+{% block extra_css %}
+<style>
+    .file-preview-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        transition: all 0.3s ease;
+    }
+    .file-preview-card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .file-icon {
+        font-size: 2rem;
+        margin-right: 15px;
+    }
+    .file-icon.pdf { color: #e53e3e; }
+    .file-icon.excel { color: #38a169; }
+    .validation-reason-box {
+        background: #fffbeb;
+        border-left: 3px solid #d69e2e;
+        padding: 8px 12px;
+        margin-top: 5px;
+        font-size: 0.85rem;
+        border-radius: 0 5px 5px 0;
+    }
+    .validation-reason-box.danger {
+        background: #fff5f5;
+        border-left-color: #e53e3e;
+    }
+    .filter-btn {
+        margin-right: 5px;
+        margin-bottom: 5px;
+    }
+    .filter-btn.active {
+        box-shadow: 0 0 0 3px rgba(0,0,0,0.2);
+    }
+    /* Clickable row */
+    .clickable-row {
+        cursor: pointer;
+    }
+    .clickable-row:hover {
+        background-color: rgba(0,0,0,0.05) !important;
+    }
+    /* Detail Modal Styles */
+    .detail-section {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+    .detail-section.gl-section {
+        background: #e8f4fd;
+        border-left: 4px solid #0d6efd;
+    }
+    .detail-section.invoice-section {
+        background: #fdf2e8;
+        border-left: 4px solid #fd7e14;
+    }
+    .detail-section.optional-section {
+        background: #e8fdf2;
+        border-left: 4px solid #198754;
+    }
+    .detail-section h6 {
+        color: #1e3a5f;
+        border-bottom: 2px solid currentColor;
+        padding-bottom: 8px;
+        margin-bottom: 15px;
+    }
+    .detail-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .detail-row:last-child {
+        border-bottom: none;
+    }
+    .detail-label {
+        font-weight: 600;
+        color: #555;
+    }
+    .detail-value {
+        color: #333;
+        text-align: right;
+    }
+    .match-badge {
+        font-size: 1rem;
+        padding: 8px 15px;
+    }
+    .comparison-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .comparison-table th, .comparison-table td {
+        padding: 10px;
+        text-align: center;
+        border: 1px solid #dee2e6;
+    }
+    .comparison-table th {
+        background: #f8f9fa;
+    }
+    .match-yes { color: #198754; font-weight: bold; }
+    .match-no { color: #dc3545; font-weight: bold; }
+
+    /* Search and Filter Styles */
+    .search-filter-section {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+    .search-box {
+        position: relative;
+    }
+    .search-box .bi-search {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+    .search-box input {
+        padding-left: 38px;
+    }
+    .filter-chip {
+        display: inline-block;
+        padding: 4px 12px;
+        margin: 2px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        border: 1px solid #dee2e6;
+        background: white;
+        transition: all 0.2s ease;
+    }
+    .filter-chip:hover {
+        background: #e9ecef;
+    }
+    .filter-chip.active {
+        background: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+    }
+    .filter-chip.active-success {
+        background: #198754;
+        color: white;
+        border-color: #198754;
+    }
+    .filter-chip.active-warning {
+        background: #ffc107;
+        color: #000;
+        border-color: #ffc107;
+    }
+    .filter-chip.active-danger {
+        background: #dc3545;
+        color: white;
+        border-color: #dc3545;
+    }
+    .search-highlight {
+        background-color: #fff3cd;
+        padding: 0 2px;
+        border-radius: 2px;
+    }
+    .hidden-row {
+        display: none !important;
+    }
+    .filter-stats {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    .quick-filter-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+    .amount-range-input {
+        width: 120px;
+    }
+    .column-filter-row th {
+        padding: 5px !important;
+        background: #f1f3f5;
+    }
+    .column-filter-row input,
+    .column-filter-row select {
+        font-size: 0.75rem;
+        padding: 3px 6px;
+    }
+    .clear-filters-btn {
+        font-size: 0.8rem;
+    }
+    /* Reviewer Action Cell - Prevent modal from opening */
+    .reviewer-action-cell {
+        position: relative;
+    }
+    .reviewer-action-cell select,
+    .reviewer-action-cell input {
+        position: relative;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-patch-check"></i> Step 5: Validate Assets</h1>
+    <p>Review validation results and make manual adjustments. <strong>Click on any row to view full details.</strong></p>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card text-center">
+            <div class="stat-value text-primary">{{ total_count }}</div>
+            <div class="stat-label">Total Transactions</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card text-center" style="border-left: 4px solid var(--accent-color);">
+            <div class="stat-value text-success">{{ validated_count }}</div>
+            <div class="stat-label">Validated</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card text-center" style="border-left: 4px solid var(--warning-color);">
+            <div class="stat-value text-warning">0</div>
+            <div class="stat-label">Partial Match</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card text-center" style="border-left: 4px solid var(--danger-color);">
+            <div class="stat-value text-danger">{{ unvalidated_count }}</div>
+            <div class="stat-label">Unvalidated</div>
+        </div>
+    </div>
+</div>
+
+<!-- Search & Filter Section -->
+<div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <i class="bi bi-funnel"></i> Search & Filter Transactions
+    </div>
+    <div class="card-body search-filter-section">
+        <div class="row g-3">
+            <!-- Global Search -->
+            <div class="col-md-5">
+                <label class="form-label small fw-bold"><i class="bi bi-search"></i> Global Search</label>
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="globalSearch" class="form-control"
+                           placeholder="Search vendor, description, amount, trans #...">
+                </div>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="col-md-3">
+                <label class="form-label small fw-bold"><i class="bi bi-tags"></i> Category</label>
+                <select id="categoryFilter" class="form-select">
+                    <option value="">All Categories</option>
+                    <option value="Building">Building</option>
+                    <option value="Building Improvement">Building Improvement</option>
+                    <option value="Vehicle">Vehicle</option>
+                    <option value="Equipment">Equipment</option>
+                    <option value="Furniture">Furniture</option>
+                    <option value="Construction in Progress">Construction in Progress</option>
+                    <option value="Land">Land</option>
+                    <option value="Computer">Computer</option>
+                    <option value="Software">Software</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <!-- Invoice Match Filter -->
+            <div class="col-md-2">
+                <label class="form-label small fw-bold"><i class="bi bi-receipt"></i> Invoice</label>
+                <select id="invoiceFilter" class="form-select">
+                    <option value="">All</option>
+                    <option value="yes">Matched</option>
+                    <option value="no">No Match</option>
+                </select>
+            </div>
+
+            <!-- Clear Button -->
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="button" id="clearAllFilters" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-x-circle"></i> Clear All
+                </button>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-2">
+            <!-- Amount Range -->
+            <div class="col-md-4">
+                <label class="form-label small fw-bold"><i class="bi bi-currency-dollar"></i> Amount Range</label>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="number" id="amountMin" class="form-control amount-range-input" placeholder="Min">
+                    <span class="text-muted">to</span>
+                    <input type="number" id="amountMax" class="form-control amount-range-input" placeholder="Max">
+                </div>
+            </div>
+
+            <!-- Vendor Search -->
+            <div class="col-md-4">
+                <label class="form-label small fw-bold"><i class="bi bi-building"></i> Vendor</label>
+                <input type="text" id="vendorSearch" class="form-control" placeholder="Filter by vendor name...">
+            </div>
+
+            <!-- Quick Filters -->
+            <div class="col-md-4">
+                <label class="form-label small fw-bold"><i class="bi bi-lightning"></i> Quick Amount Filters</label>
+                <div class="quick-filter-group">
+                    <span class="filter-chip" data-min="0" data-max="5000">$0-$5K</span>
+                    <span class="filter-chip" data-min="5000" data-max="25000">$5K-$25K</span>
+                    <span class="filter-chip" data-min="25000" data-max="100000">$25K-$100K</span>
+                    <span class="filter-chip" data-min="100000" data-max="">$100K+</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Stats -->
+        <div class="row mt-3">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="filter-stats" id="filterStats">
+                        <i class="bi bi-info-circle"></i> Showing all {{ total_count }} transactions
+                    </span>
+                    <span class="filter-stats">
+                        <strong id="filteredTotal" class="text-success">$0.00</strong> total from filtered results
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Uploaded Files Preview Section -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-folder2-open"></i> Uploaded Files Preview</span>
+        <div>
+            <span class="badge bg-primary me-2">{{ invoices|length if invoices else 0 }} Invoices</span>
+            <span class="badge bg-secondary">Invoice Validation Only</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <!-- Invoices -->
+            <div class="col-md-6">
+                <h6 class="text-primary mb-3"><i class="bi bi-receipt"></i> Invoices</h6>
+                {% if invoices %}
+                    {% for inv in invoices %}
+                    <div class="file-preview-card">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-file-earmark-pdf file-icon pdf"></i>
+                            <div class="flex-grow-1">
+                                <strong>{{ inv.filename }}</strong>
+                                {% if inv.amount %}
+                                <div class="text-muted small">Amount: ${{ "{:,.2f}".format(inv.amount|float) }}</div>
+                                {% endif %}
+                                {% if inv.vendor %}
+                                <div class="text-muted small">Vendor: {{ inv.vendor }}</div>
+                                {% endif %}
+                            </div>
+                            <div>
+                                {% if inv.matched %}
+                                <span class="badge bg-success"><i class="bi bi-check-lg"></i> Matched</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-question-lg"></i> Pending</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-muted text-center py-3">
+                        <i class="bi bi-inbox fs-3"></i>
+                        <p class="mb-0 mt-2">No invoices uploaded</p>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Validation Info -->
+            <div class="col-md-6">
+                <h6 class="text-secondary mb-3"><i class="bi bi-info-circle"></i> Validation Method</h6>
+                <div class="text-muted text-center py-3">
+                    <i class="bi bi-receipt fs-3 text-primary"></i>
+                    <p class="mb-0 mt-2"><strong>Invoice-Based Validation</strong></p>
+                    <p class="small text-muted">Transactions are validated by matching against uploaded invoices</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form method="POST">
+    <!-- All Results Table -->
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span><i class="bi bi-table"></i> Validation Results by Category</span>
+                <div>
+                    <button type="button" class="btn btn-sm btn-outline-success" onclick="approveAll('VALIDATED')">
+                        <i class="bi bi-check-all"></i> Approve All Validated
+                    </button>
+                </div>
+            </div>
+            <!-- Filter Buttons (SOP: VALIDATED = Invoice Match, UNVALIDATED = No Invoice) -->
+            <div class="mt-2">
+                <small class="text-muted me-2"><i class="bi bi-funnel"></i> Filter:</small>
+                <button type="button" class="btn btn-sm btn-secondary filter-btn active" onclick="filterTable('ALL', this)">
+                    All ({{ total_count }})
+                </button>
+                <button type="button" class="btn btn-sm btn-success filter-btn" onclick="filterTable('VALIDATED', this)">
+                    <i class="bi bi-check-circle"></i> Validated ({{ validated_count }})
+                </button>
+                <button type="button" class="btn btn-sm btn-danger filter-btn" onclick="filterTable('UNVALIDATED', this)">
+                    <i class="bi bi-x-circle"></i> Unvalidated ({{ unvalidated_count }})
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="validationTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 120px;">GL Code</th>
+                            <th>Account Name</th>
+                            <th class="text-end" style="width: 130px;">Amount</th>
+                            <th class="text-center" style="width: 100px;">Invoice</th>
+                            <th style="width: 150px;">Status</th>
+                            <th style="width: 200px;">Reviewer Action</th>
+                        </tr>
+                        <!-- Column Filters Row -->
+                        <tr class="column-filter-row">
+                            <th><input type="text" class="form-control form-control-sm col-filter" data-col="0" placeholder="GL Code"></th>
+                            <th><input type="text" class="form-control form-control-sm col-filter" data-col="1" placeholder="Account Name"></th>
+                            <th></th>
+                            <th></th>
+                            <th></th>
+                            <th>
+                                <button type="button" class="btn btn-xs btn-outline-secondary clear-filters-btn" id="clearColFilters">
+                                    <i class="bi bi-x-lg"></i> Clear
+                                </button>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in results %}
+                        {% set gl_code = result.gl_code|string %}
+                        
+                        {# Category Assignment Based on GL Code #}
+                        {% if gl_code[:2] == '15' or gl_code[:3] == '560' %}
+                            {% set category = 'Building' %}
+                            {% set cat_color = 'dark' %}
+                        {% elif gl_code[:3] == '515' or gl_code[:3] == '518' %}
+                            {% set category = 'Building Improvement' %}
+                            {% set cat_color = 'secondary' %}
+                        {% elif gl_code[:3] == '507' %}
+                            {% set category = 'Vehicle' %}
+                            {% set cat_color = 'primary' %}
+                        {% elif gl_code[:3] == '509' %}
+                            {% set category = 'Equipment' %}
+                            {% set cat_color = 'info' %}
+                        {% elif gl_code[:3] == '508' %}
+                            {% set category = 'Furniture' %}
+                            {% set cat_color = 'warning' %}
+                        {% elif gl_code[:2] == '16' or gl_code[:3] == '170' %}
+                            {% set category = 'Construction in Progress' %}
+                            {% set cat_color = 'danger' %}
+                        {% elif gl_code[:2] == '55' or gl_code[:3] == '550' %}
+                            {% set category = 'Land' %}
+                            {% set cat_color = 'success' %}
+                        {% elif gl_code[:3] == '506' %}
+                            {% set category = 'Computer' %}
+                            {% set cat_color = 'primary' %}
+                        {% elif gl_code[:2] == '53' or gl_code[:3] == '530' %}
+                            {% set category = 'Software' %}
+                            {% set cat_color = 'info' %}
+                        {% else %}
+                            {% set category = 'Other' %}
+                            {% set cat_color = 'secondary' %}
+                        {% endif %}
+                        
+                        <tr class="clickable-row {% if result.status == 'VALIDATED' %}table-success{% else %}table-danger{% endif %}"
+                            data-row-index="{{ loop.index0 }}"
+                            data-status="{{ result.status }}"
+                            data-bs-toggle="modal"
+                            data-bs-target="#detailModal"
+                            data-trans-no="{{ result.trans_no }}"
+                            data-date="{{ result.date }}"
+                            data-vendor="{{ result.vendor }}"
+                            data-description="{{ result.description or result.memo or '-' }}"
+                            data-amount="{{ result.amount }}"
+                            data-gl-code="{{ result.gl_code }}"
+                            data-category="{{ category }}"
+                            data-account="{{ result.account or 'N/A' }}"
+                            data-class="{{ result.class or 'N/A' }}"
+                            data-memo="{{ result.memo or 'N/A' }}"
+                            data-invoice-match="{{ 'Yes' if result.invoice_match else 'No' }}"
+                            data-invoice-file="{{ result.invoice_file or 'N/A' }}"
+                            data-invoice-confidence="{{ result.invoice_confidence or 0 }}"
+                            data-invoice-date="{{ result.invoice_date or 'N/A' }}"
+                            data-invoice-vendor="{{ result.invoice_vendor or 'N/A' }}"
+                            data-invoice-amount="{{ result.invoice_amount or 0 }}"
+                            data-invoice-narration="{{ result.invoice_narration or result.invoice_description or 'N/A' }}"
+                            data-invoice-number="{{ result.invoice_number or 'N/A' }}"
+                            data-match-type="{{ result.match_type or 'auto' }}"
+                            data-status-text="{{ result.status }}">
+                            <td>
+                                <span class="badge bg-primary">{{ result.gl_code }}</span>
+                            </td>
+                            <td>
+                                <i class="bi bi-eye text-muted me-1" title="Click to view details"></i>
+                                {{ result.account or '(No name)' }}
+                            </td>
+                            <td class="text-end fw-bold">${{ "{:,.2f}".format(result.amount|float) }}</td>
+                            <td class="text-center">
+                                {% if result.invoice_match %}
+                                    <span class="badge bg-success" title="{{ result.invoice_file }}"><i class="bi bi-check-lg"></i> Yes</span>
+                                {% else %}
+                                    <span class="badge bg-danger"><i class="bi bi-x-lg"></i> No</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if result.status == 'VALIDATED' %}badge-validated{% else %}badge-unvalidated{% endif %} px-2 py-1">
+                                    {{ result.status }}
+                                </span>
+                            </td>
+                            <td class="reviewer-action-cell">
+                                <select name="status_{{ loop.index0 }}" class="form-select form-select-sm status-select">
+                                    <option value="">-- Keep --</option>
+                                    <option value="APPROVED">Approve</option>
+                                    <option value="REJECTED">Reject</option>
+                                    <option value="REVIEW">Review</option>
+                                </select>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-4 d-flex justify-content-between">
+        <a href="{{ url_for('upload_documents') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        <button type="submit" class="btn btn-primary btn-lg">
+            Save & Generate Output <i class="bi bi-arrow-right"></i>
+        </button>
+    </div>
+</form>
+
+<!-- Validation Legend -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-question-circle"></i> Validation Status Legend & Reasons
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <span class="badge badge-validated px-3 py-2 me-2">VALIDATED</span>
+                <p class="text-muted small mt-2 mb-0"><strong>Invoice matched</strong> - Transaction has a matching invoice</p>
+            </div>
+            <div class="col-md-6">
+                <span class="badge badge-unvalidated px-3 py-2 me-2">UNVALIDATED</span>
+                <p class="text-muted small mt-2 mb-0"><strong>No invoice match</strong> - No matching invoice found</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Summary -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-pie-chart"></i> Summary by Category
+    </div>
+    <div class="card-body">
+        <div class="row" id="categorySummary"></div>
+    </div>
+</div>
+
+<!-- Transaction Detail Modal -->
+<div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="detailModalLabel">
+                    <i class="bi bi-info-circle"></i> Transaction Details - <span id="modalTransTitle"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Status Badge -->
+                <div class="text-center mb-4">
+                    <span id="modalStatusBadge" class="match-badge badge fs-5"></span>
+                </div>
+                
+                <!-- Side by Side Comparison -->
+                <div class="row">
+                    <!-- GL Transaction Details -->
+                    <div class="col-md-6">
+                        <div class="detail-section gl-section h-100">
+                            <h6><i class="bi bi-journal-text text-primary"></i> General Ledger (GL) Details</h6>
+                            <div class="detail-row">
+                                <span class="detail-label">Transaction #:</span>
+                                <span class="detail-value" id="modalTransNo"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Date:</span>
+                                <span class="detail-value" id="modalDate"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Vendor:</span>
+                                <span class="detail-value" id="modalVendor"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Amount:</span>
+                                <span class="detail-value fw-bold text-primary fs-5" id="modalAmount"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">GL Code:</span>
+                                <span class="detail-value" id="modalGLCode"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Category:</span>
+                                <span class="detail-value" id="modalCategory"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Account:</span>
+                                <span class="detail-value" id="modalAccount"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Description:</span>
+                                <span class="detail-value" id="modalDescription"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Memo:</span>
+                                <span class="detail-value" id="modalMemo"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Invoice Details -->
+                    <div class="col-md-6">
+                        <div class="detail-section invoice-section h-100">
+                            <h6><i class="bi bi-receipt text-warning"></i> Invoice Details</h6>
+                            <div class="detail-row">
+                                <span class="detail-label">Match Status:</span>
+                                <span class="detail-value" id="modalInvoiceMatch"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Invoice File:</span>
+                                <span class="detail-value" id="modalInvoiceFile"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Invoice #:</span>
+                                <span class="detail-value" id="modalInvoiceNumber"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Invoice Date:</span>
+                                <span class="detail-value" id="modalInvoiceDate"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Invoice Vendor:</span>
+                                <span class="detail-value" id="modalInvoiceVendor"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Invoice Amount:</span>
+                                <span class="detail-value fw-bold text-warning fs-5" id="modalInvoiceAmount"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Narration:</span>
+                                <span class="detail-value" id="modalInvoiceNarration"></span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Match Confidence:</span>
+                                <span class="detail-value" id="modalInvoiceConfidence"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Comparison Summary -->
+                <div class="card mt-4">
+                    <div class="card-header bg-light">
+                        <i class="bi bi-arrow-left-right"></i> <strong>GL vs Invoice Comparison</strong>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="comparison-table">
+                            <thead>
+                                <tr>
+                                    <th>Field</th>
+                                    <th>GL Data</th>
+                                    <th>Invoice Data</th>
+                                    <th>Match</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Date</strong></td>
+                                    <td id="compGLDate"></td>
+                                    <td id="compInvDate"></td>
+                                    <td id="compDateMatch"></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Vendor</strong></td>
+                                    <td id="compGLVendor"></td>
+                                    <td id="compInvVendor"></td>
+                                    <td id="compVendorMatch"></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Amount</strong></td>
+                                    <td id="compGLAmount"></td>
+                                    <td id="compInvAmount"></td>
+                                    <td id="compAmountMatch"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-lg"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Actions Modal -->
+<div class="modal fade" id="bulkActionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-collection"></i> Bulk Actions</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">Apply actions to <strong id="bulkSelectedCount">0</strong> selected transactions</p>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Set Status</label>
+                    <div class="btn-group w-100">
+                        <button type="button" class="btn btn-success" onclick="bulkSetStatus('approve')">
+                            <i class="bi bi-check-lg"></i> Approve All
+                        </button>
+                        <button type="button" class="btn btn-danger" onclick="bulkSetStatus('reject')">
+                            <i class="bi bi-x-lg"></i> Reject All
+                        </button>
+                        <button type="button" class="btn btn-warning" onclick="bulkSetStatus('pending')">
+                            <i class="bi bi-hourglass"></i> Set Pending
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Assign Category</label>
+                    <div class="input-group">
+                        <select class="form-select" id="bulkCategorySelect">
+                            <option value="">Select category...</option>
+                            <option value="Building">Building</option>
+                            <option value="Building Improvement">Building Improvement</option>
+                            <option value="Vehicle">Vehicle</option>
+                            <option value="Equipment">Equipment</option>
+                            <option value="Furniture">Furniture</option>
+                            <option value="Computer">Computer</option>
+                            <option value="Software">Software</option>
+                            <option value="Land">Land</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="bulkAssignCategory()">
+                            <i class="bi bi-tag"></i> Apply
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ==================== GLOBAL VARIABLES ====================
+    const allRows = document.querySelectorAll('#validationTable tbody tr');
+    const totalCount = {{ total_count }};
+    let activeStatusFilter = 'ALL';
+
+    // ==================== MAIN FILTER FUNCTION ====================
+    function applyAllFilters() {
+        const globalSearch = document.getElementById('globalSearch').value.toLowerCase().trim();
+        const categoryFilter = document.getElementById('categoryFilter').value;
+        const invoiceFilter = document.getElementById('invoiceFilter').value;
+        const amountMin = parseFloat(document.getElementById('amountMin').value) || 0;
+        const amountMax = parseFloat(document.getElementById('amountMax').value) || Infinity;
+        const vendorSearch = document.getElementById('vendorSearch').value.toLowerCase().trim();
+
+        // Get column filter values
+        const colFilters = {};
+        document.querySelectorAll('.col-filter').forEach(input => {
+            const col = input.getAttribute('data-col');
+            const val = input.value.toLowerCase().trim();
+            if (val) colFilters[col] = val;
+        });
+
+        let visibleCount = 0;
+        let visibleTotal = 0;
+
+        allRows.forEach(row => {
+            let show = true;
+
+            // Status filter
+            const rowStatus = row.getAttribute('data-status');
+            if (activeStatusFilter !== 'ALL' && rowStatus !== activeStatusFilter) {
+                show = false;
+            }
+
+            // Global search
+            if (show && globalSearch) {
+                const rowText = row.textContent.toLowerCase();
+                if (!rowText.includes(globalSearch)) {
+                    show = false;
+                }
+            }
+
+            // Category filter - use data attribute since category column removed
+            if (show && categoryFilter) {
+                const rowCategory = row.getAttribute('data-category') || '';
+                if (rowCategory !== categoryFilter) {
+                    show = false;
+                }
+            }
+
+            // Invoice filter - now column 4
+            if (show && invoiceFilter) {
+                const invoiceCell = row.querySelector('td:nth-child(4) .badge');
+                const hasInvoice = invoiceCell && invoiceCell.classList.contains('bg-success');
+                if (invoiceFilter === 'yes' && !hasInvoice) show = false;
+                if (invoiceFilter === 'no' && hasInvoice) show = false;
+            }
+
+            // Amount range - now column 3
+            if (show) {
+                const amountText = row.querySelector('td:nth-child(3)').textContent;
+                const amount = parseFloat(amountText.replace(/[$,]/g, '')) || 0;
+                if (amount < amountMin || amount > amountMax) {
+                    show = false;
+                }
+            }
+
+            // Vendor search - use data attribute since vendor column removed
+            if (show && vendorSearch) {
+                const vendor = (row.getAttribute('data-vendor') || '').toLowerCase();
+                if (!vendor.includes(vendorSearch)) {
+                    show = false;
+                }
+            }
+
+            // Column filters
+            if (show) {
+                for (const [col, val] of Object.entries(colFilters)) {
+                    const cell = row.querySelector(`td:nth-child(${parseInt(col) + 1})`);
+                    const cellText = cell ? cell.textContent.toLowerCase() : '';
+                    if (!cellText.includes(val)) {
+                        show = false;
+                        break;
+                    }
+                }
+            }
+
+            // Apply visibility
+            if (show) {
+                row.classList.remove('hidden-row');
+                row.style.display = '';
+                visibleCount++;
+                const amountText = row.querySelector('td:nth-child(3)').textContent;
+                visibleTotal += parseFloat(amountText.replace(/[$,]/g, '')) || 0;
+
+                // Highlight global search matches
+                if (globalSearch) {
+                    highlightSearchTerm(row, globalSearch);
+                } else {
+                    removeHighlight(row);
+                }
+            } else {
+                row.classList.add('hidden-row');
+                row.style.display = 'none';
+                removeHighlight(row);
+            }
+        });
+
+        // Update stats
+        updateFilterStats(visibleCount, visibleTotal);
+    }
+
+    function highlightSearchTerm(row, term) {
+        const cells = row.querySelectorAll('td');
+        cells.forEach(cell => {
+            const text = cell.textContent.toLowerCase();
+            if (text.includes(term)) {
+                cell.classList.add('search-highlight');
+            } else {
+                cell.classList.remove('search-highlight');
+            }
+        });
+    }
+
+    function removeHighlight(row) {
+        const cells = row.querySelectorAll('td');
+        cells.forEach(cell => {
+            cell.classList.remove('search-highlight');
+        });
+    }
+
+    function updateFilterStats(count, total) {
+        const statsEl = document.getElementById('filterStats');
+        const totalEl = document.getElementById('filteredTotal');
+
+        if (count === totalCount) {
+            statsEl.innerHTML = `<i class="bi bi-info-circle"></i> Showing all ${totalCount} transactions`;
+        } else {
+            statsEl.innerHTML = `<i class="bi bi-funnel-fill text-primary"></i> Showing <strong>${count}</strong> of ${totalCount} transactions`;
+        }
+
+        totalEl.textContent = '$' + total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    }
+
+    // ==================== STATUS FILTER (existing) ====================
+    function filterTable(status, btn) {
+        activeStatusFilter = status;
+
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        applyAllFilters();
+    }
+    
+    // Approve all with specific status
+    function approveAll(status) {
+        document.querySelectorAll('.status-select').forEach(select => {
+            const row = select.closest('tr');
+            if (row.style.display !== 'none') {
+                if (status === 'VALIDATED' && row.classList.contains('table-success')) {
+                    select.value = 'APPROVED';
+                }
+            }
+        });
+    }
+    
+    // Handle modal data
+    document.getElementById('detailModal').addEventListener('show.bs.modal', function (event) {
+        const row = event.relatedTarget;
+        
+        // Get GL data from row
+        const transNo = row.getAttribute('data-trans-no');
+        const date = row.getAttribute('data-date');
+        const vendor = row.getAttribute('data-vendor');
+        const description = row.getAttribute('data-description');
+        const amount = parseFloat(row.getAttribute('data-amount')) || 0;
+        const glCode = row.getAttribute('data-gl-code');
+        const category = row.getAttribute('data-category');
+        const account = row.getAttribute('data-account');
+        const memo = row.getAttribute('data-memo');
+        const status = row.getAttribute('data-status-text');
+        
+        // Get Invoice data
+        const invoiceMatch = row.getAttribute('data-invoice-match');
+        const invoiceFile = row.getAttribute('data-invoice-file');
+        const invoiceConfidence = row.getAttribute('data-invoice-confidence');
+        const invoiceDate = row.getAttribute('data-invoice-date');
+        const invoiceVendor = row.getAttribute('data-invoice-vendor');
+        const invoiceAmount = parseFloat(row.getAttribute('data-invoice-amount')) || 0;
+        const invoiceNarration = row.getAttribute('data-invoice-narration');
+        const invoiceNumber = row.getAttribute('data-invoice-number');
+        
+        // Populate GL details
+        document.getElementById('modalTransTitle').textContent = transNo;
+        document.getElementById('modalTransNo').textContent = transNo;
+        document.getElementById('modalDate').textContent = date;
+        document.getElementById('modalVendor').textContent = vendor;
+        document.getElementById('modalDescription').textContent = description;
+        document.getElementById('modalAmount').textContent = '$' + amount.toLocaleString('en-US', {minimumFractionDigits: 2});
+        document.getElementById('modalGLCode').textContent = glCode;
+        document.getElementById('modalCategory').textContent = category;
+        document.getElementById('modalAccount').textContent = account;
+        document.getElementById('modalMemo').textContent = memo;
+        
+        // Populate Invoice details
+        document.getElementById('modalInvoiceMatch').innerHTML = invoiceMatch === 'Yes' 
+            ? '<span class="badge bg-success fs-6">✓ Matched</span>' 
+            : '<span class="badge bg-danger fs-6">✗ No Match</span>';
+        document.getElementById('modalInvoiceFile').textContent = invoiceFile;
+        document.getElementById('modalInvoiceNumber').textContent = invoiceNumber;
+        document.getElementById('modalInvoiceDate').textContent = invoiceDate;
+        document.getElementById('modalInvoiceVendor').textContent = invoiceVendor;
+        document.getElementById('modalInvoiceAmount').textContent = invoiceAmount > 0 ? '$' + invoiceAmount.toLocaleString('en-US', {minimumFractionDigits: 2}) : 'N/A';
+        document.getElementById('modalInvoiceNarration').textContent = invoiceNarration;
+        document.getElementById('modalInvoiceConfidence').innerHTML = `<div class="progress" style="height: 20px;">
+            <div class="progress-bar ${invoiceConfidence >= 80 ? 'bg-success' : invoiceConfidence >= 50 ? 'bg-warning' : 'bg-danger'}" 
+                 style="width: ${invoiceConfidence}%">${invoiceConfidence}%</div>
+        </div>`;
+        
+        // Populate Comparison Table
+        document.getElementById('compGLDate').textContent = date;
+        document.getElementById('compInvDate').textContent = invoiceDate;
+        document.getElementById('compGLVendor').textContent = vendor;
+        document.getElementById('compInvVendor').textContent = invoiceVendor;
+        document.getElementById('compGLAmount').textContent = '$' + amount.toLocaleString('en-US', {minimumFractionDigits: 2});
+        document.getElementById('compInvAmount').textContent = invoiceAmount > 0 ? '$' + invoiceAmount.toLocaleString('en-US', {minimumFractionDigits: 2}) : 'N/A';
+        
+        // Check matches
+        const amountMatch = Math.abs(amount - invoiceAmount) < 1;
+        const vendorMatch = vendor.toLowerCase().includes(invoiceVendor.toLowerCase().substring(0, 5)) || 
+                           invoiceVendor.toLowerCase().includes(vendor.toLowerCase().substring(0, 5));
+        
+        document.getElementById('compDateMatch').innerHTML = invoiceDate !== 'N/A' ? '<span class="match-yes">✓</span>' : '<span class="match-no">-</span>';
+        document.getElementById('compVendorMatch').innerHTML = vendorMatch && invoiceVendor !== 'N/A' ? '<span class="match-yes">✓</span>' : '<span class="match-no">✗</span>';
+        document.getElementById('compAmountMatch').innerHTML = amountMatch && invoiceAmount > 0 ? '<span class="match-yes">✓</span>' : '<span class="match-no">✗</span>';
+        
+        // Status badge
+        const statusBadge = document.getElementById('modalStatusBadge');
+        statusBadge.textContent = status;
+        statusBadge.className = 'match-badge badge fs-5 ';
+        if (status === 'VALIDATED') {
+            statusBadge.classList.add('badge-validated');
+        } else {
+            statusBadge.classList.add('badge-unvalidated');
+        }
+    });
+    
+    // Generate category summary
+    document.addEventListener('DOMContentLoaded', function() {
+        const rows = document.querySelectorAll('#validationTable tbody tr');
+        const categories = {};
+
+        rows.forEach(row => {
+            const category = row.getAttribute('data-category') || 'Other';
+            const amountText = row.querySelector('td:nth-child(3)').textContent;
+            const amount = parseFloat(amountText.replace(/[$,]/g, '')) || 0;
+            
+            if (!categories[category]) {
+                categories[category] = { count: 0, value: 0 };
+            }
+            categories[category].count++;
+            categories[category].value += amount;
+        });
+        
+        const summaryDiv = document.getElementById('categorySummary');
+        let html = '';
+        
+        const icons = {
+            'Building': 'bi-buildings',
+            'Building Improvement': 'bi-building-gear',
+            'Vehicle': 'bi-truck',
+            'Equipment': 'bi-gear-wide-connected',
+            'Furniture': 'bi-lamp',
+            'Construction in Progress': 'bi-cone-striped',
+            'Land': 'bi-geo-alt-fill',
+            'Computer': 'bi-pc-display',
+            'Software': 'bi-code-square',
+            'Other': 'bi-box'
+        };
+        
+        for (const [cat, data] of Object.entries(categories)) {
+            const icon = icons[cat] || 'bi-box';
+            html += `
+                <div class="col-md-3 mb-3">
+                    <div class="border rounded p-3 text-center">
+                        <i class="bi ${icon} fs-2 text-primary"></i>
+                        <h6 class="mt-2 mb-1">${cat}</h6>
+                        <div class="text-muted small">${data.count} items</div>
+                        <div class="fw-bold text-success">$${data.value.toLocaleString('en-US', {minimumFractionDigits: 2})}</div>
+                    </div>
+                </div>
+            `;
+        }
+        summaryDiv.innerHTML = html;
+
+        // ==================== FILTER EVENT LISTENERS ====================
+        // Global search
+        document.getElementById('globalSearch').addEventListener('input', function() {
+            applyAllFilters();
+        });
+
+        // Category filter
+        document.getElementById('categoryFilter').addEventListener('change', function() {
+            applyAllFilters();
+        });
+
+        // Invoice filter
+        document.getElementById('invoiceFilter').addEventListener('change', function() {
+            applyAllFilters();
+        });
+
+        // Amount range
+        document.getElementById('amountMin').addEventListener('input', function() {
+            applyAllFilters();
+        });
+        document.getElementById('amountMax').addEventListener('input', function() {
+            applyAllFilters();
+        });
+
+        // Vendor search
+        document.getElementById('vendorSearch').addEventListener('input', function() {
+            applyAllFilters();
+        });
+
+        // Column filters
+        document.querySelectorAll('.col-filter').forEach(input => {
+            input.addEventListener('input', function() {
+                applyAllFilters();
+            });
+            input.addEventListener('change', function() {
+                applyAllFilters();
+            });
+        });
+
+        // Category dropdown no longer in columns, removed column category filter population
+
+        // Quick amount filter chips
+        document.querySelectorAll('.filter-chip').forEach(chip => {
+            chip.addEventListener('click', function() {
+                // Toggle active state
+                const wasActive = this.classList.contains('active');
+                document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+
+                if (!wasActive) {
+                    this.classList.add('active');
+                    const min = this.getAttribute('data-min');
+                    const max = this.getAttribute('data-max');
+                    document.getElementById('amountMin').value = min || '';
+                    document.getElementById('amountMax').value = max || '';
+                } else {
+                    document.getElementById('amountMin').value = '';
+                    document.getElementById('amountMax').value = '';
+                }
+                applyAllFilters();
+            });
+        });
+
+        // Clear all filters button
+        document.getElementById('clearAllFilters').addEventListener('click', function() {
+            document.getElementById('globalSearch').value = '';
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('invoiceFilter').value = '';
+            document.getElementById('amountMin').value = '';
+            document.getElementById('amountMax').value = '';
+            document.getElementById('vendorSearch').value = '';
+            document.querySelectorAll('.col-filter').forEach(input => {
+                if (input.tagName === 'SELECT') {
+                    input.value = '';
+                } else {
+                    input.value = '';
+                }
+            });
+            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+
+            // Reset status filter to ALL
+            activeStatusFilter = 'ALL';
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.filter-btn').classList.add('active');
+
+            applyAllFilters();
+        });
+
+        // Clear column filters button
+        document.getElementById('clearColFilters').addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('.col-filter').forEach(input => {
+                if (input.tagName === 'SELECT') {
+                    input.value = '';
+                } else {
+                    input.value = '';
+                }
+            });
+            applyAllFilters();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Escape to clear search
+            if (e.key === 'Escape') {
+                document.getElementById('globalSearch').value = '';
+                applyAllFilters();
+            }
+            // Ctrl+F to focus search
+            if (e.ctrlKey && e.key === 'f') {
+                e.preventDefault();
+                document.getElementById('globalSearch').focus();
+            }
+        });
+
+        // Initial filter stats calculation
+        applyAllFilters();
+
+        // ==================== FIX: Prevent modal from opening when clicking on Reviewer Action column ====================
+        // Override Bootstrap's modal trigger for clicks on reviewer-action-cell
+        document.querySelectorAll('.reviewer-action-cell').forEach(cell => {
+            // Remove data-bs-toggle from parent row when interacting with this cell
+            cell.addEventListener('mousedown', function(e) {
+                const row = this.closest('tr');
+                if (row) {
+                    row.removeAttribute('data-bs-toggle');
+                    row.removeAttribute('data-bs-target');
+                }
+            });
+
+            // Restore data-bs-toggle after interaction
+            cell.addEventListener('mouseleave', function(e) {
+                const row = this.closest('tr');
+                if (row) {
+                    row.setAttribute('data-bs-toggle', 'modal');
+                    row.setAttribute('data-bs-target', '#detailModal');
+                }
+            });
+        });
+    });
+
+    // ==================== MANUAL INVOICE LINKING ====================
+    let currentTransactionIndex = null;
+
+    // Store the current transaction index when modal opens
+    document.getElementById('detailModal').addEventListener('show.bs.modal', function(e) {
+        const row = e.relatedTarget;
+        if (row) {
+            currentTransactionIndex = parseInt(row.getAttribute('data-row-index'));
+
+            // Show/hide unlink button based on current match status
+            const invoiceMatch = row.getAttribute('data-invoice-match');
+            const matchType = row.getAttribute('data-match-type');
+
+            if (invoiceMatch === 'Yes' && matchType === 'manual') {
+                document.getElementById('unlinkInvoiceBtn').style.display = 'inline-block';
+                document.getElementById('linkInvoiceBtn').style.display = 'none';
+            } else {
+                document.getElementById('unlinkInvoiceBtn').style.display = 'none';
+                document.getElementById('linkInvoiceBtn').style.display = 'inline-block';
+            }
+        }
+    });
+
+    function linkInvoiceManually() {
+        const invoiceFilename = document.getElementById('manualInvoiceSelect').value;
+        if (!invoiceFilename) {
+            alert('Please select an invoice to link');
+            return;
+        }
+        if (currentTransactionIndex === null) {
+            alert('No transaction selected');
+            return;
+        }
+
+        fetch('/api/link-invoice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                transaction_index: currentTransactionIndex,
+                invoice_filename: invoiceFilename
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Invoice linked successfully! Page will reload.');
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(err => {
+            alert('Error linking invoice');
+            console.error(err);
+        });
+    }
+
+    function unlinkInvoice() {
+        if (currentTransactionIndex === null) {
+            alert('No transaction selected');
+            return;
+        }
+        if (!confirm('Remove the invoice link from this transaction?')) return;
+
+        fetch('/api/unlink-invoice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                transaction_index: currentTransactionIndex
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Invoice unlinked. Page will reload.');
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        });
+    }
+
+    // ==================== BULK ACTIONS ====================
+    let selectedIndices = [];
+
+    // Track selected rows (add checkboxes to table)
+    function getSelectedIndices() {
+        const checkboxes = document.querySelectorAll('.row-checkbox:checked');
+        return Array.from(checkboxes).map(cb => parseInt(cb.getAttribute('data-index')));
+    }
+
+    function openBulkActions() {
+        selectedIndices = getSelectedIndices();
+        if (selectedIndices.length === 0) {
+            alert('Please select at least one transaction');
+            return;
+        }
+        document.getElementById('bulkSelectedCount').textContent = selectedIndices.length;
+        new bootstrap.Modal(document.getElementById('bulkActionModal')).show();
+    }
+
+    function bulkSetStatus(action) {
+        if (selectedIndices.length === 0) {
+            alert('No transactions selected');
+            return;
+        }
+
+        fetch('/api/bulk-approve', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                indices: selectedIndices,
+                action: action
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(`Updated ${data.updated} transactions. Page will reload.`);
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        });
+    }
+
+    function bulkAssignCategory() {
+        const category = document.getElementById('bulkCategorySelect').value;
+        if (!category) {
+            alert('Please select a category');
+            return;
+        }
+        if (selectedIndices.length === 0) {
+            alert('No transactions selected');
+            return;
+        }
+
+        fetch('/api/bulk-assign-category', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                indices: selectedIndices,
+                category: category
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(`Updated ${data.updated} transactions. Page will reload.`);
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        });
+    }
+</script>
+{% endblock %}

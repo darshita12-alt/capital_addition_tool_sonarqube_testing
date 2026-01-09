@@ -1,0 +1,699 @@
+{% extends "base.html" %}
+
+{% block title %}Step 2: Assign GL Codes - Capital Addition Tool{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Compact table styling */
+    .table-sm td, .table-sm th {
+        padding: 0.3rem 0.4rem;
+        font-size: 0.85rem;
+    }
+    /* Ensure Select2 dropdown is visible */
+    .select2-container {
+        min-width: 180px !important;
+    }
+    .select2-container .select2-selection--single {
+        height: 28px !important;
+        padding: 2px 4px !important;
+        font-size: 0.8rem !important;
+    }
+    .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+        line-height: 22px !important;
+    }
+    /* AI suggestion styling */
+    .ai-hint {
+        font-size: 0.7rem;
+        color: #0d6efd;
+    }
+    /* Make sure horizontal scroll works */
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-tags"></i> Step 2: Assign GL Codes</h1>
+    <p>Review and assign GL codes to transactions (AI suggestions provided)</p>
+</div>
+
+<div class="row">
+    <!-- Main Transaction Assignment Section -->
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-table"></i> Transactions ({{ transactions|length }} total)</span>
+                    <div>
+                        <span class="badge bg-success me-2">
+                            <i class="bi bi-check-circle"></i> {{ transactions|selectattr('has_gl_code')|list|length }} with GL Code
+                        </span>
+                        <span class="badge bg-warning">
+                            <i class="bi bi-exclamation-triangle"></i> {{ transactions|rejectattr('has_gl_code')|list|length }} need assignment
+                        </span>
+                    </div>
+                </div>
+                <!-- Bulk Edit Toolbar -->
+                <div class="mt-2 p-2 bg-light rounded" id="bulkEditToolbar">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="selectAllTrans">
+                                <label class="form-check-label small" for="selectAllTrans">Select All</label>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <span class="small text-muted" id="selectedCount">0 selected</span>
+                        </div>
+                        <div class="col">
+                            <div class="input-group input-group-sm">
+                                <select class="form-select form-select-sm" id="bulkGLCode">
+                                    <option value="">-- Assign GL Code to Selected --</option>
+                                    {% for code, info in gl_codes.items() %}
+                                    {% if not code.startswith('_') and info is mapping and info.name is defined %}
+                                    <option value="{{ code }}">{{ code }} - {{ info.name }}</option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
+                                <button class="btn btn-outline-primary btn-sm" type="button" id="bulkAssignBtn">
+                                    <i class="bi bi-check-all"></i> Apply
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-2">
+                <form method="POST" id="glCodeForm">
+                    <div class="table-responsive" style="overflow-x: auto; max-height: 600px;">
+                        <table class="table table-hover table-sm" style="min-width: 900px;">
+                            <thead class="sticky-top bg-white">
+                                <tr>
+                                    <th style="width: 35px;"></th>
+                                    <th style="width: 60px;">Trans #</th>
+                                    <th style="width: 80px;">Date</th>
+                                    <th style="width: 120px;">Vendor</th>
+                                    <th style="width: 150px;">Description</th>
+                                    <th style="width: 90px;">Amount</th>
+                                    <th style="width: 70px;">GL</th>
+                                    <th style="min-width: 220px;">Assign GL Code</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for trans in transactions %}
+                                <tr class="{% if not trans.has_gl_code %}table-warning{% endif %}" data-index="{{ loop.index0 }}">
+                                    <td>
+                                        <input type="checkbox" class="form-check-input trans-checkbox" data-index="{{ loop.index0 }}">
+                                    </td>
+                                    <td>{{ trans.trans_no }}</td>
+                                    <td>{{ trans.date }}</td>
+                                    <td class="text-truncate" style="max-width: 120px;" title="{{ trans.vendor }}">{{ trans.vendor[:15] }}{% if trans.vendor|length > 15 %}...{% endif %}</td>
+                                    <td class="text-truncate" style="max-width: 150px;" title="{{ trans.description or trans.memo or '-' }}">
+                                        {{ trans.description[:20] or trans.memo[:20] or '-' }}{% if (trans.description or trans.memo)|length > 20 %}...{% endif %}
+                                        {% if trans.ai_suggestion and trans.ai_suggestion.suggested_code %}
+                                        <small class="text-primary d-block"><i class="bi bi-robot"></i> {{ trans.ai_suggestion.suggested_code }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        ${{ "{:,.2f}".format(trans.amount|float) }}
+                                    </td>
+                                    <td>
+                                        {% if trans.has_gl_code %}
+                                            <span class="badge bg-success">{{ trans.gl_code }}</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">None</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <select name="gl_code_{{ loop.index0 }}" class="form-select select2 gl-code-select"
+                                                data-row="{{ loop.index0 }}"
+                                                data-ai-suggestion="{{ trans.ai_suggestion.suggested_code if trans.ai_suggestion else '' }}">
+                                            <option value="">-- Select GL Code --</option>
+                                            {% if trans.has_gl_code %}
+                                                <option value="{{ trans.gl_code }}" selected>{{ trans.gl_code }} (Current)</option>
+                                            {% endif %}
+                                            {% for code, info in gl_codes.items() %}
+                                                {% if not code.startswith('_') and info is mapping and info.name is defined %}
+                                                <option value="{{ code }}"
+                                                        {% if trans.ai_suggestion and trans.ai_suggestion.suggested_code == code %}
+                                                            data-ai="true"
+                                                        {% endif %}
+                                                        data-capital="{{ 'true' if info.is_capital else 'false' }}">
+                                                    {{ code }} - {{ info.name }} ({{ info.category }}) {% if not info.is_capital %}[Non-Capital]{% endif %}
+                                                </option>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </select>
+
+                                        {% if trans.ai_suggestion and trans.ai_suggestion.suggested_code %}
+                                        <button type="button" class="btn btn-xs btn-outline-primary use-ai-btn py-0 px-1"
+                                                data-row="{{ loop.index0 }}"
+                                                data-code="{{ trans.ai_suggestion.suggested_code }}"
+                                                title="Use AI Suggestion: {{ trans.ai_suggestion.suggested_code }}">
+                                            <i class="bi bi-magic"></i>
+                                        </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-between">
+                        <a href="{{ url_for('upload_gl') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Back
+                        </a>
+                        <div>
+                            <button type="button" class="btn btn-outline-primary me-2" id="applyAllAI">
+                                <i class="bi bi-robot"></i> Apply All AI Suggestions
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                Save & Continue <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- GL Code Management Sidebar (Issue 1) -->
+    <div class="col-lg-3">
+        <!-- GL Code Import/Export -->
+        <div class="card mb-3">
+            <div class="card-header bg-secondary text-white">
+                <i class="bi bi-arrow-down-up"></i> Import/Export GL Codes
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="/api/gl-codes/export" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-download"></i> Export GL Codes
+                    </a>
+                    <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#importGLModal">
+                        <i class="bi bi-upload"></i> Import GL Codes
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add New GL Code Card -->
+        <div class="card mb-3">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-plus-circle"></i> Add New GL Code
+            </div>
+            <div class="card-body">
+                <form id="addGLCodeForm">
+                    <div class="mb-2">
+                        <label class="form-label small">GL Code *</label>
+                        <input type="text" class="form-control form-control-sm" id="newGLCode"
+                               placeholder="e.g., 5065" maxlength="5" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Name *</label>
+                        <input type="text" class="form-control form-control-sm" id="newGLName"
+                               placeholder="e.g., Equipment Purchase" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Category</label>
+                        <select class="form-select form-select-sm" id="newGLCategory">
+                            <option value="Equipment">Equipment</option>
+                            <option value="Building">Building</option>
+                            <option value="Building Improvement">Building Improvement</option>
+                            <option value="Vehicle">Vehicle</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Furniture">Furniture</option>
+                            <option value="Housing">Housing</option>
+                            <option value="Grounds">Grounds</option>
+                            <option value="Recreation">Recreation</option>
+                            <option value="Services">Services</option>
+                            <option value="Supplies">Supplies</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="newGLIsCapital" checked>
+                            <label class="form-check-label small" for="newGLIsCapital">
+                                Is Capital Asset?
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                        <i class="bi bi-plus"></i> Add GL Code
+                    </button>
+                </form>
+                <div id="addGLMessage" class="mt-2"></div>
+            </div>
+        </div>
+
+        <!-- Existing GL Codes Reference -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-book"></i> GL Code Reference</span>
+                <span class="badge bg-secondary" id="glCodeCount">{{ gl_codes|length }}</span>
+            </div>
+            <div class="card-body p-0" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-sm table-hover mb-0" id="glCodesTable">
+                    <thead class="sticky-top bg-light">
+                        <tr>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for code, info in gl_codes.items() %}
+                        {% if not code.startswith('_') and info is mapping and info.name is defined %}
+                        <tr data-code="{{ code }}">
+                            <td>
+                                <span class="badge {% if info.is_capital %}bg-success{% else %}bg-secondary{% endif %}">
+                                    {{ code }}
+                                </span>
+                            </td>
+                            <td class="small">{{ info.name[:18] }}{% if info.name|length > 18 %}...{% endif %}</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-primary edit-gl-btn p-0 px-1"
+                                        data-code="{{ code }}"
+                                        data-name="{{ info.name }}"
+                                        data-category="{{ info.category }}"
+                                        data-capital="{{ 'true' if info.is_capital else 'false' }}"
+                                        title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger delete-gl-btn p-0 px-1"
+                                        data-code="{{ code }}" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Import GL Codes Modal -->
+<div class="modal fade" id="importGLModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-upload"></i> Import GL Codes</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="importGLForm" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">Select JSON File</label>
+                        <input type="file" class="form-control" id="importGLFile" accept=".json" required>
+                        <small class="text-muted">Upload a JSON file exported from another instance</small>
+                    </div>
+                </form>
+                <div id="importGLMessage"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="importGLBtn">
+                    <i class="bi bi-upload"></i> Import
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit GL Code Modal -->
+<div class="modal fade" id="editGLModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit GL Code</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editGLCodeForm">
+                    <input type="hidden" id="editGLCodeOriginal">
+                    <div class="mb-3">
+                        <label class="form-label">GL Code</label>
+                        <input type="text" class="form-control" id="editGLCode" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Name *</label>
+                        <input type="text" class="form-control" id="editGLName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Category</label>
+                        <select class="form-select" id="editGLCategory">
+                            <option value="Equipment">Equipment</option>
+                            <option value="Building">Building</option>
+                            <option value="Building Improvement">Building Improvement</option>
+                            <option value="Vehicle">Vehicle</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Furniture">Furniture</option>
+                            <option value="Housing">Housing</option>
+                            <option value="Grounds">Grounds</option>
+                            <option value="Recreation">Recreation</option>
+                            <option value="Services">Services</option>
+                            <option value="Supplies">Supplies</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="editGLIsCapital">
+                            <label class="form-check-label" for="editGLIsCapital">
+                                Is Capital Asset?
+                            </label>
+                        </div>
+                    </div>
+                </form>
+                <div id="editGLMessage"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveEditGL">
+                    <i class="bi bi-check"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Initialize Select2 with search
+        $('.gl-code-select').select2({
+            theme: 'bootstrap-5',
+            width: '100%',
+            placeholder: 'Select GL Code',
+            allowClear: true
+        });
+
+        // Use AI suggestion button
+        $('.use-ai-btn').click(function() {
+            const row = $(this).data('row');
+            const code = $(this).data('code');
+            $(`select[name="gl_code_${row}"]`).val(code).trigger('change');
+        });
+
+        // Apply all AI suggestions
+        $('#applyAllAI').click(function() {
+            $('.gl-code-select').each(function() {
+                const aiCode = $(this).data('ai-suggestion');
+                if (aiCode && !$(this).val()) {
+                    $(this).val(aiCode).trigger('change');
+                }
+            });
+        });
+
+        // ==================== BULK EDIT ====================
+        // Update selected count
+        function updateBulkSelectedCount() {
+            const count = $('.trans-checkbox:checked').length;
+            $('#selectedCount').text(count + ' selected');
+        }
+
+        // Select all transactions
+        $('#selectAllTrans').change(function() {
+            const isChecked = $(this).is(':checked');
+            $('.trans-checkbox').prop('checked', isChecked);
+            updateBulkSelectedCount();
+        });
+
+        // Individual checkbox change
+        $(document).on('change', '.trans-checkbox', function() {
+            updateBulkSelectedCount();
+            // Update select all checkbox state
+            const total = $('.trans-checkbox').length;
+            const checked = $('.trans-checkbox:checked').length;
+            $('#selectAllTrans').prop('checked', total === checked);
+        });
+
+        // Bulk assign GL code
+        $('#bulkAssignBtn').click(function() {
+            const glCode = $('#bulkGLCode').val();
+            if (!glCode) {
+                alert('Please select a GL code to assign');
+                return;
+            }
+
+            const selectedIndexes = [];
+            $('.trans-checkbox:checked').each(function() {
+                selectedIndexes.push(parseInt($(this).data('index')));
+            });
+
+            if (selectedIndexes.length === 0) {
+                alert('Please select at least one transaction');
+                return;
+            }
+
+            // Update the dropdowns for selected rows
+            selectedIndexes.forEach(function(idx) {
+                $(`select[name="gl_code_${idx}"]`).val(glCode).trigger('change');
+            });
+
+            // Also send to server for persistence
+            const updates = selectedIndexes.map(idx => ({index: idx, gl_code: glCode}));
+            $.ajax({
+                url: '/api/bulk-update-gl-codes',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ updates: updates }),
+                success: function(data) {
+                    if (data.success) {
+                        alert(`Updated ${data.updated} transactions with GL code ${glCode}`);
+                    }
+                }
+            });
+        });
+
+        // ==================== IMPORT GL CODES ====================
+        $('#importGLBtn').click(function() {
+            const fileInput = document.getElementById('importGLFile');
+            if (!fileInput.files.length) {
+                alert('Please select a file');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            $.ajax({
+                url: '/api/gl-codes/import',
+                method: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(data) {
+                    if (data.success) {
+                        $('#importGLMessage').html(`
+                            <div class="alert alert-success">
+                                <strong>Import successful!</strong><br>
+                                Added: ${data.added} | Updated: ${data.updated} | Total: ${data.total}
+                            </div>
+                        `);
+                        setTimeout(() => location.reload(), 2000);
+                    }
+                },
+                error: function(xhr) {
+                    const error = xhr.responseJSON?.error || 'Import failed';
+                    $('#importGLMessage').html(`<div class="alert alert-danger">${error}</div>`);
+                }
+            });
+        });
+
+        // Add new GL Code (Issue 1)
+        $('#addGLCodeForm').submit(function(e) {
+            e.preventDefault();
+
+            const code = $('#newGLCode').val().trim();
+            const name = $('#newGLName').val().trim();
+            const category = $('#newGLCategory').val();
+            const isCapital = $('#newGLIsCapital').is(':checked');
+
+            if (!code || !name) {
+                showMessage('#addGLMessage', 'Code and name are required', 'danger');
+                return;
+            }
+
+            $.ajax({
+                url: '/api/gl-codes',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    code: code,
+                    name: name,
+                    category: category,
+                    is_capital: isCapital
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        showMessage('#addGLMessage', `GL code ${code} added successfully!`, 'success');
+                        // Add to table
+                        addGLCodeToTable(response.gl_code);
+                        // Add to all dropdowns
+                        addGLCodeToDropdowns(response.gl_code);
+                        // Clear form
+                        $('#addGLCodeForm')[0].reset();
+                        $('#newGLIsCapital').prop('checked', true);
+                        updateGLCodeCount();
+                    }
+                },
+                error: function(xhr) {
+                    const error = xhr.responseJSON?.error || 'Error adding GL code';
+                    showMessage('#addGLMessage', error, 'danger');
+                }
+            });
+        });
+
+        // Edit GL Code button click
+        $(document).on('click', '.edit-gl-btn', function() {
+            const code = $(this).data('code');
+            const name = $(this).data('name');
+            const category = $(this).data('category');
+            const isCapital = $(this).data('capital') === 'true';
+
+            $('#editGLCodeOriginal').val(code);
+            $('#editGLCode').val(code);
+            $('#editGLName').val(name);
+            $('#editGLCategory').val(category);
+            $('#editGLIsCapital').prop('checked', isCapital);
+            $('#editGLMessage').html('');
+
+            $('#editGLModal').modal('show');
+        });
+
+        // Save edited GL Code
+        $('#saveEditGL').click(function() {
+            const code = $('#editGLCodeOriginal').val();
+            const name = $('#editGLName').val().trim();
+            const category = $('#editGLCategory').val();
+            const isCapital = $('#editGLIsCapital').is(':checked');
+
+            if (!name) {
+                showMessage('#editGLMessage', 'Name is required', 'danger');
+                return;
+            }
+
+            $.ajax({
+                url: `/api/gl-codes/${code}`,
+                method: 'PUT',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    name: name,
+                    category: category,
+                    is_capital: isCapital
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        // Update table row
+                        updateGLCodeInTable(response.gl_code);
+                        // Update dropdowns
+                        updateGLCodeInDropdowns(response.gl_code);
+                        $('#editGLModal').modal('hide');
+                    }
+                },
+                error: function(xhr) {
+                    const error = xhr.responseJSON?.error || 'Error updating GL code';
+                    showMessage('#editGLMessage', error, 'danger');
+                }
+            });
+        });
+
+        // Delete GL Code button click
+        $(document).on('click', '.delete-gl-btn', function() {
+            const code = $(this).data('code');
+
+            if (!confirm(`Are you sure you want to delete GL code ${code}?`)) {
+                return;
+            }
+
+            $.ajax({
+                url: `/api/gl-codes/${code}`,
+                method: 'DELETE',
+                success: function(response) {
+                    if (response.success) {
+                        // Remove from table
+                        $(`#glCodesTable tr[data-code="${code}"]`).remove();
+                        // Remove from dropdowns
+                        $(`.gl-code-select option[value="${code}"]`).remove();
+                        updateGLCodeCount();
+                    }
+                },
+                error: function(xhr) {
+                    const error = xhr.responseJSON?.error || 'Error deleting GL code';
+                    alert(error);
+                }
+            });
+        });
+    });
+
+    function showMessage(selector, message, type) {
+        $(selector).html(`<div class="alert alert-${type} alert-sm py-1 small">${message}</div>`);
+        setTimeout(() => $(selector).html(''), 3000);
+    }
+
+    function addGLCodeToTable(glCode) {
+        const badgeClass = glCode.is_capital ? 'bg-success' : 'bg-secondary';
+        const row = `
+            <tr data-code="${glCode.code}">
+                <td><span class="badge ${badgeClass}">${glCode.code}</span></td>
+                <td class="small">${glCode.name.substring(0, 18)}${glCode.name.length > 18 ? '...' : ''}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-primary edit-gl-btn p-0 px-1"
+                            data-code="${glCode.code}"
+                            data-name="${glCode.name}"
+                            data-category="${glCode.category}"
+                            data-capital="${glCode.is_capital}"
+                            title="Edit">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger delete-gl-btn p-0 px-1"
+                            data-code="${glCode.code}" title="Delete">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        $('#glCodesTable tbody').append(row);
+    }
+
+    function addGLCodeToDropdowns(glCode) {
+        const capitalLabel = glCode.is_capital ? '' : ' [Non-Capital]';
+        const option = `<option value="${glCode.code}" data-capital="${glCode.is_capital}">${glCode.code} - ${glCode.name} (${glCode.category})${capitalLabel}</option>`;
+        $('.gl-code-select').each(function() {
+            $(this).append(option);
+        });
+    }
+
+    function updateGLCodeInTable(glCode) {
+        const row = $(`#glCodesTable tr[data-code="${glCode.code}"]`);
+        const badgeClass = glCode.is_capital ? 'bg-success' : 'bg-secondary';
+        row.find('td:first span').removeClass('bg-success bg-secondary').addClass(badgeClass);
+        row.find('td:eq(1)').text(glCode.name.substring(0, 18) + (glCode.name.length > 18 ? '...' : ''));
+        row.find('.edit-gl-btn')
+            .data('name', glCode.name)
+            .data('category', glCode.category)
+            .data('capital', glCode.is_capital);
+    }
+
+    function updateGLCodeInDropdowns(glCode) {
+        const capitalLabel = glCode.is_capital ? '' : ' [Non-Capital]';
+        $(`.gl-code-select option[value="${glCode.code}"]`).each(function() {
+            $(this).text(`${glCode.code} - ${glCode.name} (${glCode.category})${capitalLabel}`);
+            $(this).data('capital', glCode.is_capital);
+        });
+    }
+
+    function updateGLCodeCount() {
+        const count = $('#glCodesTable tbody tr').length;
+        $('#glCodeCount').text(count);
+    }
+</script>
+{% endblock %}

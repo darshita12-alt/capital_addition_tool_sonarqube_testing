@@ -1,0 +1,533 @@
+
+{% extends "base.html" %}
+
+{% block title %}Step 5: Final Output - Capital Addition Tool{% endblock %}
+
+{% block extra_css %}
+<style>
+    .download-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        cursor: pointer;
+    }
+    .download-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    .zip-highlight {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+    }
+    .zip-highlight:hover {
+        background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+    }
+    .search-highlight {
+        background-color: #fff3cd;
+    }
+    .search-box {
+        position: relative;
+    }
+    .search-box .bi-search {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+    .search-box input {
+        padding-left: 38px;
+    }
+    .search-stats {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    .no-results {
+        display: none;
+        text-align: center;
+        padding: 30px;
+        color: #6c757d;
+    }
+    .no-results.show {
+        display: block;
+    }
+    tr.hidden-row {
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-trophy"></i> Step 5: Final Capital Asset List</h1>
+    <p>Review, search, and export your validated capital assets</p>
+</div>
+
+<!-- Summary -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h1 class="display-4 fw-bold">{{ total_assets }}</h1>
+                <p class="mb-0">Validated Capital Assets</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h1 class="display-4 fw-bold">${{ "{:,.2f}".format(total_value) }}</h1>
+                <p class="mb-0">Total Asset Value</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h1 class="display-4 fw-bold" id="categoryCount">0</h1>
+                <p class="mb-0">Asset Categories</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Buttons -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-download"></i> Export Options
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <a href="{{ url_for('export_data', export_type='capital_assets') }}" class="btn btn-success btn-lg w-100 py-3 download-card">
+                    <i class="bi bi-file-earmark-excel fs-3"></i><br>
+                    <strong>Capital Asset List</strong><br>
+                    <small>Final validated assets</small>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ url_for('export_data', export_type='review_excel') }}" class="btn btn-primary btn-lg w-100 py-3 download-card">
+                    <i class="bi bi-file-earmark-spreadsheet fs-3"></i><br>
+                    <strong>Review Excel</strong><br>
+                    <small>All with status</small>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ url_for('export_data', export_type='full_report') }}" class="btn btn-secondary btn-lg w-100 py-3 download-card">
+                    <i class="bi bi-file-earmark-text fs-3"></i><br>
+                    <strong>Full Report</strong><br>
+                    <small>Complete documentation</small>
+                </a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ url_for('export_data', export_type='zip_all') }}" class="btn btn-lg w-100 py-3 download-card zip-highlight text-white">
+                    <i class="bi bi-file-earmark-zip fs-3"></i><br>
+                    <strong>Download All (ZIP)</strong><br>
+                    <small>All files in one package</small>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Summary Cards -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-grid-3x3-gap"></i> Capital Assets by Category
+    </div>
+    <div class="card-body">
+        <div class="row" id="categorySummaryCards"></div>
+    </div>
+</div>
+
+<!-- Search Bar -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-search"></i> Search Capital Assets
+    </div>
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="assetSearch" class="form-control" placeholder="Search by GL code, vendor, amount, description...">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select id="categoryFilter" class="form-select">
+                    <option value="">All Categories</option>
+                </select>
+            </div>
+            <div class="col-md-2 text-end">
+                <button id="clearSearch" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i> Clear
+                </button>
+            </div>
+        </div>
+        <div class="mt-2 search-stats">
+            <span id="searchStats">Showing all {{ total_assets }} assets</span>
+        </div>
+    </div>
+</div>
+
+<!-- Capital Assets Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-building-check"></i> Capital Assets (<span id="visibleCount">{{ total_assets }}</span>)</span>
+        <span class="badge bg-success fs-6" id="visibleTotal">${{ "{:,.2f}".format(total_value) }}</span>
+    </div>
+    <div class="card-body p-0">
+        {% if capital_assets %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="assetsTable">
+                <thead>
+                    <tr>
+                        <th>Asset ID</th>
+                        <th>Date</th>
+                        <th>Vendor</th>
+                        <th>Description</th>
+                        <th>Category</th>
+                        <th>GL Code</th>
+                        <th class="text-end">Cost</th>
+                        <th>Useful Life</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for asset in capital_assets %}
+                    {% set gl_code = asset.gl_code|string %}
+                    {% if gl_code[:3] == '506' %}
+                        {% set category = 'Computer Equipment' %}
+                        {% set useful_life = '5 years' %}
+                        {% set cat_color = 'info' %}
+                    {% elif gl_code[:3] == '507' %}
+                        {% set category = 'Vehicles' %}
+                        {% set useful_life = '5 years' %}
+                        {% set cat_color = 'success' %}
+                    {% elif gl_code[:3] == '508' %}
+                        {% set category = 'Furniture & Fixtures' %}
+                        {% set useful_life = '7 years' %}
+                        {% set cat_color = 'secondary' %}
+                    {% elif gl_code[:3] == '509' %}
+                        {% set category = 'Machinery & Equipment' %}
+                        {% set useful_life = '7 years' %}
+                        {% set cat_color = 'warning' %}
+                    {% elif gl_code[:3] == '515' %}
+                        {% set category = 'Building Improvements' %}
+                        {% set useful_life = '15 years' %}
+                        {% set cat_color = 'warning' %}
+                    {% elif gl_code[:3] == '518' %}
+                        {% set category = 'HVAC Systems' %}
+                        {% set useful_life = '15 years' %}
+                        {% set cat_color = 'warning' %}
+                    {% elif gl_code[:2] == '52' %}
+                        {% set category = 'Security Equipment' %}
+                        {% set useful_life = '7 years' %}
+                        {% set cat_color = 'danger' %}
+                    {% elif gl_code[:2] == '53' %}
+                        {% set category = 'Software' %}
+                        {% set useful_life = '3 years' %}
+                        {% set cat_color = 'primary' %}
+                    {% elif gl_code[:2] == '54' %}
+                        {% set category = 'Recreation Equipment' %}
+                        {% set useful_life = '10 years' %}
+                        {% set cat_color = 'info' %}
+                    {% elif gl_code[:2] == '55' %}
+                        {% set category = 'Land' %}
+                        {% set useful_life = 'N/A' %}
+                        {% set cat_color = 'success' %}
+                    {% elif gl_code[:2] == '56' %}
+                        {% set category = 'Buildings' %}
+                        {% set useful_life = '39 years' %}
+                        {% set cat_color = 'dark' %}
+                    {% else %}
+                        {% set category = 'Other' %}
+                        {% set useful_life = '10 years' %}
+                        {% set cat_color = 'secondary' %}
+                    {% endif %}
+                    <tr data-category="{{ category }}">
+                        <td><strong>CA-{{ "%03d"|format(loop.index) }}</strong></td>
+                        <td>{{ asset.date }}</td>
+                        <td>{{ asset.vendor[:25] }}{% if asset.vendor|length > 25 %}...{% endif %}</td>
+                        <td>{{ (asset.description or asset.memo or '-')[:35] }}{% if (asset.description or asset.memo)|length > 35 %}...{% endif %}</td>
+                        <td><span class="badge bg-{{ cat_color }}">{{ category }}</span></td>
+                        <td><span class="badge bg-secondary">{{ asset.gl_code }}</span></td>
+                        <td class="text-end fw-bold text-success">${{ "{:,.2f}".format(asset.amount|float) }}</td>
+                        <td>{{ useful_life }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="6" class="text-end"><strong>TOTAL:</strong></td>
+                        <td class="text-end"><strong class="text-success fs-5">${{ "{:,.2f}".format(total_value) }}</strong></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+            <div id="noResults" class="no-results">
+                <i class="bi bi-search fs-1"></i>
+                <p class="mt-2 mb-0">No assets match your search criteria</p>
+                <button class="btn btn-link" onclick="document.getElementById('clearSearch').click()">Clear search</button>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox fs-1 text-muted"></i>
+            <p class="text-muted mt-3">No validated capital assets yet.</p>
+            <a href="{{ url_for('validate_assets') }}" class="btn btn-primary">
+                <i class="bi bi-arrow-left"></i> Go to Validation
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- All Results Summary -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-bar-chart"></i> Complete Summary
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 text-center border-end">
+                <h4 class="text-primary">{{ all_results|length }}</h4>
+                <small class="text-muted">Total Reviewed</small>
+            </div>
+            <div class="col-md-3 text-center border-end">
+                <h4 class="text-success">{{ capital_assets|length }}</h4>
+                <small class="text-muted">Validated/Approved</small>
+            </div>
+            <div class="col-md-3 text-center">
+                {% set unvalidated_count = [] %}
+                {% for r in all_results %}
+                    {% if r.status == 'UNVALIDATED' %}
+                        {% set _ = unvalidated_count.append(1) %}
+                    {% endif %}
+                {% endfor %}
+                <h4 class="text-danger">{{ unvalidated_count|length }}</h4>
+                <small class="text-muted">Unvalidated</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions -->
+<div class="mt-4 d-flex justify-content-between">
+    <a href="{{ url_for('validate_assets') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Validation
+    </a>
+    <div>
+        <a href="{{ url_for('reset_session') }}" class="btn btn-outline-danger me-2">
+            <i class="bi bi-arrow-counterclockwise"></i> Start New Session
+        </a>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">
+            <i class="bi bi-house"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const rows = document.querySelectorAll('#assetsTable tbody tr');
+    const categories = {};
+    const totalAssets = {{ total_assets }};
+    const totalValue = {{ total_value }};
+
+    // Build category data
+    rows.forEach(row => {
+        const category = row.getAttribute('data-category');
+        const amountText = row.querySelector('td:nth-child(7)').textContent;
+        const amount = parseFloat(amountText.replace(/[$,]/g, '')) || 0;
+
+        if (!categories[category]) {
+            categories[category] = { count: 0, value: 0 };
+        }
+        categories[category].count++;
+        categories[category].value += amount;
+    });
+
+    // Update category count
+    document.getElementById('categoryCount').textContent = Object.keys(categories).length;
+
+    // Populate category filter dropdown
+    const categoryFilter = document.getElementById('categoryFilter');
+    Object.keys(categories).sort().forEach(cat => {
+        const option = document.createElement('option');
+        option.value = cat;
+        option.textContent = `${cat} (${categories[cat].count})`;
+        categoryFilter.appendChild(option);
+    });
+
+    const summaryDiv = document.getElementById('categorySummaryCards');
+    let html = '';
+
+    const colors = {
+        'Computer Equipment': 'info',
+        'Vehicles': 'success',
+        'Furniture & Fixtures': 'secondary',
+        'Machinery & Equipment': 'warning',
+        'Building Improvements': 'warning',
+        'HVAC Systems': 'warning',
+        'Security Equipment': 'danger',
+        'Software': 'primary',
+        'Recreation Equipment': 'info',
+        'Land': 'success',
+        'Buildings': 'dark',
+        'Other': 'secondary'
+    };
+
+    const icons = {
+        'Computer Equipment': 'bi-pc-display',
+        'Vehicles': 'bi-truck',
+        'Furniture & Fixtures': 'bi-lamp',
+        'Machinery & Equipment': 'bi-gear',
+        'Building Improvements': 'bi-building',
+        'HVAC Systems': 'bi-thermometer-half',
+        'Security Equipment': 'bi-shield-check',
+        'Software': 'bi-code-square',
+        'Recreation Equipment': 'bi-controller',
+        'Land': 'bi-geo-alt',
+        'Buildings': 'bi-buildings',
+        'Other': 'bi-box'
+    };
+
+    for (const [cat, data] of Object.entries(categories)) {
+        const color = colors[cat] || 'secondary';
+        const icon = icons[cat] || 'bi-box';
+        html += `
+            <div class="col-md-3 mb-3">
+                <div class="card h-100 category-card" data-category="${cat}" style="border-left: 4px solid var(--bs-${color}); cursor: pointer;">
+                    <div class="card-body text-center">
+                        <i class="bi ${icon} fs-2 text-${color}"></i>
+                        <h6 class="mt-2 mb-1">${cat}</h6>
+                        <div class="text-muted small">${data.count} items</div>
+                        <div class="fw-bold text-success fs-5">$${data.value.toLocaleString('en-US', {minimumFractionDigits: 2})}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    if (summaryDiv) {
+        summaryDiv.innerHTML = html;
+    }
+
+    // Category card click to filter
+    document.querySelectorAll('.category-card').forEach(card => {
+        card.addEventListener('click', function() {
+            const cat = this.getAttribute('data-category');
+            categoryFilter.value = cat;
+            filterTable();
+        });
+    });
+
+    // Search functionality
+    const searchInput = document.getElementById('assetSearch');
+    const clearBtn = document.getElementById('clearSearch');
+    const searchStats = document.getElementById('searchStats');
+    const visibleCount = document.getElementById('visibleCount');
+    const visibleTotal = document.getElementById('visibleTotal');
+    const noResults = document.getElementById('noResults');
+    const tableBody = document.querySelector('#assetsTable tbody');
+    const tableFoot = document.querySelector('#assetsTable tfoot');
+
+    function filterTable() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+        const selectedCategory = categoryFilter.value;
+        let matchCount = 0;
+        let matchTotal = 0;
+
+        rows.forEach(row => {
+            const category = row.getAttribute('data-category');
+            const rowText = row.textContent.toLowerCase();
+            const amountText = row.querySelector('td:nth-child(7)').textContent;
+            const amount = parseFloat(amountText.replace(/[$,]/g, '')) || 0;
+
+            // Check category filter
+            const categoryMatch = !selectedCategory || category === selectedCategory;
+
+            // Check search term
+            const searchMatch = !searchTerm || rowText.includes(searchTerm);
+
+            if (categoryMatch && searchMatch) {
+                row.classList.remove('hidden-row');
+                matchCount++;
+                matchTotal += amount;
+
+                // Highlight matching text if searching
+                if (searchTerm) {
+                    highlightRow(row, searchTerm);
+                } else {
+                    removeHighlight(row);
+                }
+            } else {
+                row.classList.add('hidden-row');
+                removeHighlight(row);
+            }
+        });
+
+        // Update UI
+        visibleCount.textContent = matchCount;
+        visibleTotal.textContent = '$' + matchTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+        if (searchTerm || selectedCategory) {
+            const catText = selectedCategory ? ` in "${selectedCategory}"` : '';
+            const searchText = searchTerm ? ` matching "${searchTerm}"` : '';
+            searchStats.textContent = `Showing ${matchCount} of ${totalAssets} assets${catText}${searchText}`;
+        } else {
+            searchStats.textContent = `Showing all ${totalAssets} assets`;
+        }
+
+        // Show/hide no results message
+        if (matchCount === 0) {
+            noResults.classList.add('show');
+            if (tableFoot) tableFoot.style.display = 'none';
+        } else {
+            noResults.classList.remove('show');
+            if (tableFoot) tableFoot.style.display = '';
+        }
+    }
+
+    function highlightRow(row, term) {
+        const cells = row.querySelectorAll('td');
+        cells.forEach(cell => {
+            const text = cell.textContent.toLowerCase();
+            if (text.includes(term)) {
+                cell.classList.add('search-highlight');
+            } else {
+                cell.classList.remove('search-highlight');
+            }
+        });
+    }
+
+    function removeHighlight(row) {
+        const cells = row.querySelectorAll('td');
+        cells.forEach(cell => {
+            cell.classList.remove('search-highlight');
+        });
+    }
+
+    // Event listeners
+    searchInput.addEventListener('input', function() {
+        filterTable();
+    });
+
+    categoryFilter.addEventListener('change', function() {
+        filterTable();
+    });
+
+    clearBtn.addEventListener('click', function() {
+        searchInput.value = '';
+        categoryFilter.value = '';
+        filterTable();
+    });
+
+    // Allow pressing Enter in search
+    searchInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            clearBtn.click();
+        }
+    });
+});
+</script>
+{% endblock %}

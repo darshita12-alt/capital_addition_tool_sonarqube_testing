@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # Flask Application Service
+  app:
+    build:
+      context: .
+      dockerfile: dockerfile
+    container_name: capital_addition_app
+    restart: unless-stopped
+    ports:
+      - "6001:6001"
+    environment:
+      - FLASK_APP=app.py
+      - FLASK_ENV=development
+      - FLASK_DEBUG=True
+      - SECRET_KEY=${SECRET_KEY:-capital-addition-tool-secret-key-2024}
+      - MONGODB_URI=mongodb://mongo:27017/
+      - DATABASE_NAME=${DATABASE_NAME:-capital_addition_tool}
+      - UPLOAD_FOLDER=/app/uploads
+      - MAX_CONTENT_LENGTH=209715200
+      - TESSERACT_CMD=/usr/bin/tesseract
+      - HOST=0.0.0.0
+      - PORT=6001
+    volumes:
+      - uploads_data:/app/uploads
+      - data_files:/app/data
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - capital_addition_network
+
+  # MongoDB Service
+  mongo:
+    image: mongo:7.0
+    container_name: capital_addition_mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=capital_addition_tool
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/configdb
+    networks:
+      - capital_addition_network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  mongo_data:
+    driver: local
+  mongo_config:
+    driver: local
+  uploads_data:
+    driver: local
+  data_files:
+    driver: local
+
+networks:
+  capital_addition_network:
+    driver: bridge

@@ -1,0 +1,29 @@
+# Capital Addition Tool - Requirements
+# Harshwal Consulting Services
+
+# Web Framework
+Flask
+Werkzeug
+
+# Data Processing
+pandas
+openpyxl
+xlrd
+
+# PDF Processing
+pdfplumber
+pdf2image
+pytesseract
+
+# Fuzzy Matching
+fuzzywuzzy
+python-Levenshtein
+rapidfuzz
+
+# Image Processing
+Pillow
+
+# Utilities
+python-dateutil
+
+requests

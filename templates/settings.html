@@ -1,0 +1,542 @@
+{% extends "base.html" %}
+
+{% block title %}User Settings - Capital Addition Tool{% endblock %}
+
+{% block extra_css %}
+<style>
+    .settings-card {
+        border: none;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    .settings-card .card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: 600;
+    }
+    .setting-group {
+        padding: 15px 0;
+        border-bottom: 1px solid #eee;
+    }
+    .setting-group:last-child {
+        border-bottom: none;
+    }
+    .setting-label {
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+    .setting-description {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 10px;
+    }
+    .range-value {
+        display: inline-block;
+        min-width: 50px;
+        text-align: center;
+        font-weight: bold;
+        color: #198754;
+    }
+    .vendor-alias-item {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+    }
+    .alias-tag {
+        display: inline-block;
+        background: #e9ecef;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        margin: 2px;
+    }
+    .category-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        margin-bottom: 5px;
+    }
+    .saved-indicator {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        padding: 10px 20px;
+        border-radius: 8px;
+        z-index: 1000;
+        display: none;
+    }
+    .saved-indicator.show {
+        display: block;
+        animation: fadeInOut 2s ease-in-out;
+    }
+    @keyframes fadeInOut {
+        0% { opacity: 0; transform: translateY(-10px); }
+        20% { opacity: 1; transform: translateY(0); }
+        80% { opacity: 1; transform: translateY(0); }
+        100% { opacity: 0; transform: translateY(-10px); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-gear"></i> User Settings</h1>
+    <p>Customize the Capital Addition Tool to match your workflow</p>
+</div>
+
+<!-- Saved Indicator -->
+<div id="savedIndicator" class="saved-indicator bg-success text-white">
+    <i class="bi bi-check-circle"></i> Settings saved!
+</div>
+
+<div class="row">
+    <!-- Matching Settings -->
+    <div class="col-lg-6">
+        <div class="card settings-card">
+            <div class="card-header">
+                <i class="bi bi-sliders"></i> Matching Settings
+            </div>
+            <div class="card-body">
+                <div class="setting-group">
+                    <div class="setting-label">Invoice Match Confidence Threshold</div>
+                    <div class="setting-description">
+                        Minimum confidence score required for automatic invoice matching. Lower values = more matches, Higher values = stricter matching.
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <input type="range" class="form-range flex-grow-1" id="matchThreshold"
+                               min="30" max="90" value="{{ settings.match_threshold or 50 }}" step="5">
+                        <span class="range-value" id="thresholdValue">{{ settings.match_threshold or 50 }}%</span>
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted mt-1">
+                        <span>More Matches (30%)</span>
+                        <span>Balanced (50%)</span>
+                        <span>Strict (90%)</span>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label">Default Minimum Amount</div>
+                    <div class="setting-description">
+                        Default minimum amount for capital asset filtering
+                    </div>
+                    <div class="input-group" style="max-width: 200px;">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" id="defaultMinAmount"
+                               value="{{ settings.default_min_amount or 1000 }}" min="0" step="100">
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label">Amount Match Tolerance</div>
+                    <div class="setting-description">
+                        Percentage tolerance when matching invoice amounts to GL amounts (e.g., 5% allows $950-$1050 to match $1000)
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <input type="range" class="form-range" id="amountTolerance" style="max-width: 300px;"
+                               min="0" max="15" value="{{ settings.amount_tolerance or 5 }}" step="1">
+                        <span class="range-value" id="toleranceValue">{{ settings.amount_tolerance or 5 }}%</span>
+                    </div>
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label">Smart Filtering</div>
+                    <div class="setting-description">
+                        Enable smart filtering to auto-exclude non-capital transactions (payroll, utilities, etc.)
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="smartFilteringDefault"
+                               {% if settings.smart_filtering_default %}checked{% endif %}>
+                        <label class="form-check-label" for="smartFilteringDefault">
+                            Enable by default
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vendor Aliases -->
+        <div class="card settings-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-building"></i> Vendor Aliases</span>
+                <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#addAliasModal">
+                    <i class="bi bi-plus-lg"></i> Add
+                </button>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">
+                    Define aliases for vendors that appear with different names in invoices vs GL (e.g., "MSFT" = "Microsoft")
+                </p>
+                <div id="vendorAliasesList">
+                    {% for main, aliases in settings.vendor_aliases.items() if settings.vendor_aliases %}
+                    <div class="vendor-alias-item" data-vendor="{{ main }}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>{{ main }}</strong>
+                                <div class="mt-1">
+                                    {% for alias in aliases %}
+                                    <span class="alias-tag">{{ alias }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger" onclick="removeVendorAlias('{{ main }}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-muted text-center py-3" id="noAliasesMessage">
+                        No vendor aliases defined yet
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Display & Export Settings -->
+    <div class="col-lg-6">
+        <div class="card settings-card">
+            <div class="card-header">
+                <i class="bi bi-display"></i> Display Settings
+            </div>
+            <div class="card-body">
+                <div class="setting-group">
+                    <div class="setting-label">Transactions Per Page</div>
+                    <div class="setting-description">
+                        Number of transactions to show per page in tables
+                    </div>
+                    <select class="form-select" id="transactionsPerPage" style="max-width: 150px;">
+                        <option value="50" {% if settings.transactions_per_page == 50 %}selected{% endif %}>50</option>
+                        <option value="100" {% if settings.transactions_per_page == 100 or not settings.transactions_per_page %}selected{% endif %}>100</option>
+                        <option value="200" {% if settings.transactions_per_page == 200 %}selected{% endif %}>200</option>
+                        <option value="500" {% if settings.transactions_per_page == 500 %}selected{% endif %}>500</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label">Date Format</div>
+                    <div class="setting-description">
+                        Preferred date display format
+                    </div>
+                    <select class="form-select" id="dateFormat" style="max-width: 200px;">
+                        <option value="YYYY-MM-DD" {% if settings.date_format == 'YYYY-MM-DD' or not settings.date_format %}selected{% endif %}>2024-12-31</option>
+                        <option value="MM/DD/YYYY" {% if settings.date_format == 'MM/DD/YYYY' %}selected{% endif %}>12/31/2024</option>
+                        <option value="DD/MM/YYYY" {% if settings.date_format == 'DD/MM/YYYY' %}selected{% endif %}>31/12/2024</option>
+                        <option value="MMM DD, YYYY" {% if settings.date_format == 'MMM DD, YYYY' %}selected{% endif %}>Dec 31, 2024</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label">Currency Symbol</div>
+                    <div class="setting-description">
+                        Currency symbol for amount display
+                    </div>
+                    <select class="form-select" id="currencySymbol" style="max-width: 120px;">
+                        <option value="$" {% if settings.currency_symbol == '$' or not settings.currency_symbol %}selected{% endif %}>$ (USD)</option>
+                        <option value="€" {% if settings.currency_symbol == '€' %}selected{% endif %}>€ (EUR)</option>
+                        <option value="£" {% if settings.currency_symbol == '£' %}selected{% endif %}>£ (GBP)</option>
+                        <option value="₹" {% if settings.currency_symbol == '₹' %}selected{% endif %}>₹ (INR)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Asset Categories -->
+        <div class="card settings-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-tags"></i> Asset Categories</span>
+                <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                    <i class="bi bi-plus-lg"></i> Add
+                </button>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small">
+                    Customize asset categories for classification
+                </p>
+                <div id="categoriesList" style="max-height: 250px; overflow-y: auto;">
+                    {% for category in categories %}
+                    <div class="category-item">
+                        <span>{{ category }}</span>
+                        <button class="btn btn-sm btn-outline-danger" onclick="removeCategory('{{ category }}')">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Settings -->
+        <div class="card settings-card">
+            <div class="card-header">
+                <i class="bi bi-download"></i> Export Settings
+            </div>
+            <div class="card-body">
+                <div class="setting-group">
+                    <div class="setting-label">Default Export Format</div>
+                    <select class="form-select" id="defaultExportFormat" style="max-width: 200px;">
+                        <option value="xlsx" {% if settings.default_export == 'xlsx' or not settings.default_export %}selected{% endif %}>Excel (.xlsx)</option>
+                        <option value="csv" {% if settings.default_export == 'csv' %}selected{% endif %}>CSV (.csv)</option>
+                        <option value="pdf" {% if settings.default_export == 'pdf' %}selected{% endif %}>PDF (.pdf)</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <div class="setting-label">Include in Export</div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="exportInvoiceDetails"
+                               {% if settings.export_invoice_details != false %}checked{% endif %}>
+                        <label class="form-check-label" for="exportInvoiceDetails">
+                            Invoice match details
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="exportReviewerComments"
+                               {% if settings.export_reviewer_comments != false %}checked{% endif %}>
+                        <label class="form-check-label" for="exportReviewerComments">
+                            Reviewer comments
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="exportMatchConfidence"
+                               {% if settings.export_match_confidence != false %}checked{% endif %}>
+                        <label class="form-check-label" for="exportMatchConfidence">
+                            Match confidence scores
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mt-4 mb-5">
+    <div class="col-12">
+        <div class="d-flex gap-3 justify-content-end">
+            <button type="button" class="btn btn-outline-secondary" onclick="resetToDefaults()">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset to Defaults
+            </button>
+            <button type="button" class="btn btn-primary btn-lg" onclick="saveAllSettings()">
+                <i class="bi bi-save"></i> Save All Settings
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Vendor Alias Modal -->
+<div class="modal fade" id="addAliasModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-building"></i> Add Vendor Alias</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Main Vendor Name</label>
+                    <input type="text" class="form-control" id="mainVendorName" placeholder="e.g., Microsoft Corporation">
+                    <small class="text-muted">The primary/official vendor name</small>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Aliases (comma-separated)</label>
+                    <input type="text" class="form-control" id="vendorAliases" placeholder="e.g., MSFT, Microsoft, MS Corp">
+                    <small class="text-muted">Alternative names this vendor might appear as</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="addVendorAlias()">
+                    <i class="bi bi-plus-lg"></i> Add Alias
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Category Modal -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-tag"></i> Add Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Category Name</label>
+                    <input type="text" class="form-control" id="newCategoryName" placeholder="e.g., HVAC Systems">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="addCategory()">
+                    <i class="bi bi-plus-lg"></i> Add
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Range slider value updates
+    document.getElementById('matchThreshold').addEventListener('input', function() {
+        document.getElementById('thresholdValue').textContent = this.value + '%';
+    });
+
+    document.getElementById('amountTolerance').addEventListener('input', function() {
+        document.getElementById('toleranceValue').textContent = this.value + '%';
+    });
+
+    // Auto-save on change
+    const autoSaveInputs = ['matchThreshold', 'defaultMinAmount', 'amountTolerance', 'smartFilteringDefault',
+                            'transactionsPerPage', 'dateFormat', 'currencySymbol', 'defaultExportFormat',
+                            'exportInvoiceDetails', 'exportReviewerComments', 'exportMatchConfidence'];
+
+    autoSaveInputs.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', function() {
+                saveAllSettings(true); // Silent save
+            });
+        }
+    });
+
+    function showSavedIndicator() {
+        const indicator = document.getElementById('savedIndicator');
+        indicator.classList.remove('show');
+        void indicator.offsetWidth; // Trigger reflow
+        indicator.classList.add('show');
+    }
+
+    function saveAllSettings(silent = false) {
+        const settings = {
+            match_threshold: parseInt(document.getElementById('matchThreshold').value),
+            default_min_amount: parseFloat(document.getElementById('defaultMinAmount').value),
+            amount_tolerance: parseInt(document.getElementById('amountTolerance').value),
+            smart_filtering_default: document.getElementById('smartFilteringDefault').checked,
+            transactions_per_page: parseInt(document.getElementById('transactionsPerPage').value),
+            date_format: document.getElementById('dateFormat').value,
+            currency_symbol: document.getElementById('currencySymbol').value,
+            default_export: document.getElementById('defaultExportFormat').value,
+            export_invoice_details: document.getElementById('exportInvoiceDetails').checked,
+            export_reviewer_comments: document.getElementById('exportReviewerComments').checked,
+            export_match_confidence: document.getElementById('exportMatchConfidence').checked
+        };
+
+        fetch('/api/settings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(settings)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showSavedIndicator();
+            } else if (!silent) {
+                alert('Error saving settings: ' + (data.error || 'Unknown error'));
+            }
+        })
+        .catch(error => {
+            if (!silent) {
+                alert('Error saving settings');
+            }
+        });
+    }
+
+    function resetToDefaults() {
+        if (!confirm('Reset all settings to default values?')) return;
+
+        fetch('/api/settings/reset', { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+
+    function addVendorAlias() {
+        const mainName = document.getElementById('mainVendorName').value.trim();
+        const aliasesStr = document.getElementById('vendorAliases').value.trim();
+
+        if (!mainName || !aliasesStr) {
+            alert('Please enter both vendor name and aliases');
+            return;
+        }
+
+        const aliases = aliasesStr.split(',').map(a => a.trim()).filter(a => a);
+
+        fetch('/api/vendor-aliases', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ main_vendor: mainName, aliases: aliases })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        });
+    }
+
+    function removeVendorAlias(vendor) {
+        if (!confirm(`Remove alias mapping for "${vendor}"?`)) return;
+
+        fetch('/api/vendor-aliases/' + encodeURIComponent(vendor), {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+
+    function addCategory() {
+        const name = document.getElementById('newCategoryName').value.trim();
+        if (!name) {
+            alert('Please enter a category name');
+            return;
+        }
+
+        fetch('/api/gl-categories', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ category: name })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        });
+    }
+
+    function removeCategory(category) {
+        if (!confirm(`Remove category "${category}"?`)) return;
+
+        fetch('/api/gl-categories/' + encodeURIComponent(category), {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    }
+</script>
+{% endblock %}

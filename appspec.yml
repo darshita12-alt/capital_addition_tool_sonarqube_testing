@@ -1,0 +1,26 @@
+version: 0.0
+os: linux
+
+files:
+  - source: /
+    destination: /opt/capital_addition_tool_uat
+    overwrite: yes
+
+hooks:
+  BeforeInstall:
+    - location: scripts/before_install.sh
+      timeout: 300
+      runas: root
+
+  ApplicationStop:
+    - location: scripts/app_stop.sh
+      timeout: 300
+      runas: root
+
+  ApplicationStart:
+    - location: scripts/app_start.sh
+      timeout: 600
+      runas: root
+
+# I am root user and i want to update in my pipeline
+      

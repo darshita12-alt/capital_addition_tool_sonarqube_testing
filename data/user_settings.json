@@ -1,0 +1,99 @@
+{
+    "_comment": "Capital Addition Tool - User Settings with Federal Grant Compliance Defaults",
+    "_version": "2.0",
+    "_last_updated": "2024-01-01",
+
+    "capitalization": {
+        "default_threshold": 5000,
+        "minimum_allowed": 500,
+        "maximum_allowed": 100000,
+        "threshold_description": "Default $5,000 per 2 CFR 200.313 federal grant requirements",
+        "irs_de_minimis_without_afs": 2500,
+        "irs_de_minimis_with_afs": 5000
+    },
+
+    "matching": {
+        "threshold_validated": 75,
+        "threshold_partial": 55,
+        "threshold_minimum": 50,
+        "amount_tolerance_exact": 0.01,
+        "amount_tolerance_tax": 0.08,
+        "amount_tolerance_max": 0.10,
+        "description": "Validation thresholds: VALIDATED >= 75, PARTIAL 55-74, UNVALIDATED < 55"
+    },
+
+    "scoring_weights": {
+        "amount_match": 40,
+        "vendor_match": 25,
+        "date_match": 15,
+        "description_match": 10,
+        "invoice_number": 5,
+        "transaction_type": 3,
+        "asset_category": 2,
+        "total": 100,
+        "description": "Compliance-focused scoring with emphasis on amount and date matching"
+    },
+
+    "display": {
+        "transactions_per_page": 100,
+        "date_format": "YYYY-MM-DD",
+        "currency_symbol": "$",
+        "locale": "en-US",
+        "show_confidence_scores": true,
+        "show_match_details": true
+    },
+
+    "export": {
+        "default_format": "xlsx",
+        "include_invoice_details": true,
+        "include_reviewer_comments": true,
+        "include_match_confidence": true,
+        "include_audit_trail": true,
+        "include_depreciation_schedule": false
+    },
+
+    "smart_filtering": {
+        "enabled_by_default": false,
+        "use_keyword_detection": true,
+        "use_gl_code_inference": true,
+        "exclude_known_expenses": true
+    },
+
+    "vendor_aliases": {
+        "_description": "Custom vendor name aliases for matching",
+        "examples": {
+            "main_vendor_name": ["alias1", "alias2", "dba_name"]
+        }
+    },
+
+    "audit": {
+        "require_justification_for_overrides": true,
+        "log_retention_days": 2555,
+        "enable_integrity_checks": true,
+        "actions_requiring_justification": [
+            "MANUAL_APPROVAL",
+            "MANUAL_REJECTION",
+            "THRESHOLD_OVERRIDE",
+            "GL_CODE_CHANGED",
+            "AMOUNT_MODIFIED",
+            "VALIDATION_CHANGED"
+        ]
+    },
+
+    "compliance": {
+        "standard": "2 CFR 200",
+        "organization_type": "tribal_government",
+        "federal_grant_recipient": true,
+        "require_invoice_documentation": true,
+        "fiscal_year_end_month": 9,
+        "depreciation_methods_allowed": ["Straight-Line", "MACRS"],
+        "minimum_useful_life_years": 1
+    },
+
+    "notifications": {
+        "warn_on_high_variance": true,
+        "variance_warning_threshold": 0.10,
+        "warn_on_missing_invoice": true,
+        "warn_on_fiscal_period_mismatch": true
+    }
+}

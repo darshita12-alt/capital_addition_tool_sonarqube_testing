@@ -1,0 +1,396 @@
+{% extends "base.html" %}
+
+{% block title %}Column Mapping - Capital Addition Tool{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-arrows-expand"></i> Column Mapping</h1>
+    <p>Auto-detection found these columns. Please verify or correct the mappings.</p>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-exclamation-triangle"></i> Column Detection Results
+            </div>
+            <div class="card-body">
+                <form method="POST" id="mappingForm">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> <strong>File:</strong> {{ filename }}<br>
+                        <strong>Columns Found:</strong> {{ columns|length }}<br>
+                        <strong>Rows:</strong> {{ row_count }}
+                    </div>
+
+                    <div class="row">
+                        <!-- Required Fields -->
+                        <div class="col-md-6">
+                            <h6 class="text-primary"><i class="bi bi-asterisk"></i> Required Fields</h6>
+
+                            <div class="mb-3">
+                                <label class="form-label">Date Column <span class="text-danger">*</span></label>
+                                <select name="date_col" class="form-select" required>
+                                    <option value="">-- Select Column --</option>
+                                    {% for col in columns %}
+                                    <option value="{{ col }}" {% if detected_mapping.date == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Amount Column <span class="text-danger">*</span></label>
+                                <select name="amount_col" class="form-select" required>
+                                    <option value="">-- Select Column --</option>
+                                    {% for col in columns %}
+                                    <option value="{{ col }}" {% if detected_mapping.amount == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Or use Debit/Credit columns below</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Debit Column</label>
+                                <select name="debit_col" class="form-select">
+                                    <option value="">-- Not Used --</option>
+                                    {% for col in columns %}
+                                    <option value="{{ col }}" {% if detected_mapping.debit == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Credit Column</label>
+                                <select name="credit_col" class="form-select">
+                                    <option value="">-- Not Used --</option>
+                                    {% for col in columns %}
+                                    <option value="{{ col }}" {% if detected_mapping.credit == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Optional Fields -->
+                        <div class="col-md-6">
+                            <h6 class="text-secondary"><i class="bi bi-plus-circle"></i> Optional Fields</h6>
+
+                            <div class="mb-3">
+                                <label class="form-label">Transaction # Column</label>
+                                <select name="trans_no_col" class="form-select">
+                                    <option value="">-- Auto Generate --</option>
+                                    {% for col in columns %}
+                                    <option value="{{ col }}" {% if detected_mapping.trans_no == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Description Column</label>
+                                <select name="description_col" class="form-select">
+                                    <option value="">-- Not Used --</option>
+                                    {% for col in columns %}
+                                    <option value="{{ col }}" {% if detected_mapping.description == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Vendor/Name Column</label>
+                                <select name="vendor_col" class="form-select">
+                                    <option value="">-- Not Used --</option>
+                                    {% for col in columns %}
+                                    <option value="{{ col }}" {% if detected_mapping.vendor == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Account Name Column</label>
+                                <select name="account_col" class="form-select">
+                                    <option value="">-- Not Used --</option>
+                                    {% for col in columns %}
+                                    <option value="{{ col }}" {% if detected_mapping.account == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Memo/Notes Column</label>
+                                <select name="memo_col" class="form-select">
+                                    <option value="">-- Not Used --</option>
+                                    {% for col in columns %}
+                                    <option value="{{ col }}" {% if detected_mapping.memo == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GL Code Selection Section -->
+                    <div class="card mt-4 border-success">
+                        <div class="card-header bg-success text-white">
+                            <i class="bi bi-code-square"></i> GL Code Column Selection
+                            <span class="badge bg-light text-success ms-2">Capital Asset Detection</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-info mb-3">
+                                <i class="bi bi-info-circle"></i> <strong>Capital Asset Rule:</strong> GL codes in range <strong>50000 - 99999</strong> are automatically flagged as potential capital assets.
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">
+                                            <i class="bi bi-hash"></i> GL Code Column <span class="text-success">(Primary)</span>
+                                        </label>
+                                        <select name="gl_code_col" class="form-select" id="glCodeCol">
+                                            <option value="">-- Not Used --</option>
+                                            {% for col in columns %}
+                                            <option value="{{ col }}" {% if detected_mapping.gl_code == col %}selected{% endif %}>{{ col }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <small class="text-muted">Select the column containing GL codes (e.g., 5065, 5700)</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">
+                                            <i class="bi bi-123"></i> Transaction Code Column <span class="text-secondary">(Optional)</span>
+                                        </label>
+                                        <select name="trans_code_col" class="form-select" id="transCodeCol">
+                                            <option value="">-- Not Used --</option>
+                                            {% for col in columns %}
+                                            <option value="{{ col }}">{{ col }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <small class="text-muted">Alternative code column if GL code is missing</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mt-3">
+                                <div class="col-12">
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" name="use_gl_code_filter" id="useGlCodeFilter" checked>
+                                        <label class="form-check-label" for="useGlCodeFilter">
+                                            Apply Capital Asset Rule (50000-99999)
+                                        </label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" name="use_both_codes" id="useBothCodes">
+                                        <label class="form-check-label" for="useBothCodes">
+                                            Use both GL Code and Transaction Code
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mt-3" id="customRangeSection" style="display: none;">
+                                <div class="col-md-6">
+                                    <label class="form-label">Custom GL Code Range Start</label>
+                                    <input type="number" name="gl_range_start" class="form-control" value="50000" placeholder="50000">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Custom GL Code Range End</label>
+                                    <input type="number" name="gl_range_end" class="form-control" value="99999" placeholder="99999">
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="toggleCustomRange">
+                                    <i class="bi bi-gear"></i> Customize GL Code Range
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm ms-2" id="clearGlSelection">
+                                    <i class="bi bi-x-circle"></i> Clear GL Selection
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('upload_gl') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Back to Upload
+                        </a>
+                        <div>
+                            <button type="button" class="btn btn-outline-primary me-2" id="previewBtn">
+                                <i class="bi bi-eye"></i> Preview Data
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check"></i> Apply Mapping & Continue
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Data Preview -->
+        <div class="card mt-3" id="previewCard" style="display: none;">
+            <div class="card-header">
+                <i class="bi bi-table"></i> Data Preview (First 10 rows)
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 300px;">
+                    <table class="table table-sm table-striped mb-0" id="previewTable">
+                        <thead class="sticky-top bg-light">
+                            <tr id="previewHeader"></tr>
+                        </thead>
+                        <tbody id="previewBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Raw Columns Found -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list"></i> Columns in Your File
+            </div>
+            <div class="card-body p-0" style="max-height: 300px; overflow-y: auto;">
+                <ul class="list-group list-group-flush">
+                    {% for col in columns %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>{{ col }}</span>
+                        {% if col in detected_mapping.values() %}
+                        <span class="badge bg-success"><i class="bi bi-check"></i></span>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <!-- Sample Data -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-file-text"></i> Sample Values
+            </div>
+            <div class="card-body small" style="max-height: 250px; overflow-y: auto;">
+                {% for col, sample in sample_data.items() %}
+                <div class="mb-2">
+                    <strong>{{ col }}:</strong><br>
+                    <code class="text-muted">{{ sample[:50] }}{% if sample|length > 50 %}...{% endif %}</code>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-lightbulb"></i> Tips
+            </div>
+            <div class="card-body small">
+                <ul class="mb-0">
+                    <li>Make sure to map at least <strong>Date</strong> and <strong>Amount</strong> (or Debit/Credit)</li>
+                    <li>Description and Vendor help with asset detection</li>
+                    <li>GL Code is used for filtering capital assets</li>
+                    <li>Click "Preview Data" to verify your mapping</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Preview data with current mapping
+    $('#previewBtn').click(function() {
+        const mapping = {
+            date_col: $('select[name="date_col"]').val(),
+            amount_col: $('select[name="amount_col"]').val(),
+            debit_col: $('select[name="debit_col"]').val(),
+            credit_col: $('select[name="credit_col"]').val(),
+            trans_no_col: $('select[name="trans_no_col"]').val(),
+            description_col: $('select[name="description_col"]').val(),
+            vendor_col: $('select[name="vendor_col"]').val(),
+            gl_code_col: $('select[name="gl_code_col"]').val(),
+            trans_code_col: $('select[name="trans_code_col"]').val(),
+            account_col: $('select[name="account_col"]').val(),
+            memo_col: $('select[name="memo_col"]').val()
+        };
+
+        $.ajax({
+            url: '/api/preview-mapping',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(mapping),
+            success: function(data) {
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
+
+                // Build header
+                let headerHtml = '';
+                data.columns.forEach(col => {
+                    headerHtml += `<th>${col}</th>`;
+                });
+                $('#previewHeader').html(headerHtml);
+
+                // Build body
+                let bodyHtml = '';
+                data.rows.forEach(row => {
+                    bodyHtml += '<tr>';
+                    data.columns.forEach(col => {
+                        bodyHtml += `<td>${row[col] || '-'}</td>`;
+                    });
+                    bodyHtml += '</tr>';
+                });
+                $('#previewBody').html(bodyHtml);
+
+                $('#previewCard').show();
+            },
+            error: function() {
+                alert('Error previewing data');
+            }
+        });
+    });
+
+    // Toggle custom GL code range section
+    $('#toggleCustomRange').click(function() {
+        const section = $('#customRangeSection');
+        if (section.is(':visible')) {
+            section.hide();
+            $(this).html('<i class="bi bi-gear"></i> Customize GL Code Range');
+        } else {
+            section.show();
+            $(this).html('<i class="bi bi-x"></i> Hide Custom Range');
+        }
+    });
+
+    // Clear GL code selection
+    $('#clearGlSelection').click(function() {
+        $('#glCodeCol').val('');
+        $('#transCodeCol').val('');
+        $('#useGlCodeFilter').prop('checked', false);
+        $('#useBothCodes').prop('checked', false);
+    });
+
+    // Handle "use both codes" checkbox
+    $('#useBothCodes').change(function() {
+        if ($(this).is(':checked')) {
+            if (!$('#glCodeCol').val() && !$('#transCodeCol').val()) {
+                alert('Please select at least one code column first.');
+                $(this).prop('checked', false);
+            }
+        }
+    });
+
+    // Highlight GL code values in range 50000-99999
+    function highlightCapitalAssetCodes() {
+        const glCodeCol = $('#glCodeCol').val();
+        if (!glCodeCol) return;
+
+        // This would be used if we had sample data displayed
+        // For now it just logs to console
+        console.log('GL Code column selected:', glCodeCol);
+    }
+
+    $('#glCodeCol').change(highlightCapitalAssetCodes);
+</script>
+{% endblock %}

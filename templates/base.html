@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Capital Addition Tool{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Select2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #1e3a5f;
+            --secondary-color: #2c5282;
+            --accent-color: #38a169;
+            --warning-color: #d69e2e;
+            --danger-color: #e53e3e;
+            --light-bg: #f7fafc;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --harshwal-purple: #4a3c6e;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--light-bg);
+            min-height: 100vh;
+        }
+        
+        /* Harshwal Top Header */
+        .harshwal-header {
+            background: white;
+            padding: 10px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--harshwal-purple);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1100;
+            height: 60px;
+        }
+        
+        .harshwal-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .harshwal-logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--harshwal-purple);
+            letter-spacing: 2px;
+        }
+        
+        .harshwal-logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--harshwal-purple);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-radius: 4px;
+        }
+        
+        .harshwal-app-name {
+            color: var(--harshwal-purple);
+            font-size: 1.1rem;
+        }
+        
+        .harshwal-app-name small {
+            color: #718096;
+            font-size: 0.75rem;
+        }
+        
+        /* Sidebar - adjusted for header */
+        .sidebar {
+            position: fixed;
+            top: 60px;
+            left: 0;
+            width: 280px;
+            height: calc(100vh - 60px);
+            background: linear-gradient(180deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            padding: 20px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+        
+        .sidebar-brand {
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 700;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .sidebar-brand i {
+            color: var(--accent-color);
+        }
+        
+        .nav-steps {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .nav-step {
+            margin-bottom: 8px;
+        }
+        
+        .nav-step a {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-step a:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        
+        .nav-step.active a {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .nav-step.completed a {
+            color: var(--accent-color);
+        }
+        
+        .nav-step .step-number {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .nav-step.completed .step-number {
+            background: var(--accent-color);
+        }
+        
+        .nav-step.active .step-number {
+            background: white;
+            color: var(--primary-color);
+        }
+        
+        /* Main Content - adjusted for header */
+        .main-content {
+            margin-left: 280px;
+            margin-top: 60px;
+            padding: 30px;
+            min-height: calc(100vh - 60px);
+        }
+        
+        .page-header {
+            margin-bottom: 30px;
+        }
+        
+        .page-header h1 {
+            color: var(--primary-color);
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .page-header p {
+            color: #718096;
+            margin: 0;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 20px 25px;
+            font-weight: 600;
+            color: var(--primary-color);
+            border-radius: 12px 12px 0 0 !important;
+        }
+        
+        .card-body {
+            padding: 25px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+        
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .stat-card .stat-label {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            padding: 10px 25px;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+        
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        
+        .btn-success {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+        
+        .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-outline-primary:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .upload-area {
+            border: 2px dashed #cbd5e0;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary-color);
+            background: rgba(30, 58, 95, 0.05);
+        }
+        
+        .upload-area.dragover {
+            border-color: var(--accent-color);
+            background: rgba(56, 161, 105, 0.1);
+        }
+        
+        .upload-area i {
+            font-size: 3rem;
+            color: #a0aec0;
+            margin-bottom: 15px;
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table thead th {
+            background: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            border: none;
+            padding: 15px;
+        }
+        
+        .table tbody td {
+            padding: 12px 15px;
+            vertical-align: middle;
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: rgba(30, 58, 95, 0.05);
+        }
+        
+        .badge-validated {
+            background: #c6efce;
+            color: #276749;
+        }
+        
+        .badge-partial {
+            background: #ffeb9c;
+            color: #92400e;
+        }
+        
+        .badge-unvalidated {
+            background: #ffc7ce;
+            color: #c53030;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            padding: 10px 15px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.1);
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+        
+        .select2-container--bootstrap-5 .select2-selection {
+            border-radius: 8px;
+            padding: 6px 10px;
+            min-height: 42px;
+        }
+        
+        .ai-suggestion {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        
+        .progress-steps::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #e2e8f0;
+            z-index: 0;
+        }
+        
+        .progress-step {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .progress-step .step-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-weight: 600;
+            color: #a0aec0;
+        }
+        
+        .progress-step.completed .step-circle {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            color: white;
+        }
+        
+        .progress-step.active .step-circle {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+        
+        @media (max-width: 992px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                top: 0;
+            }
+            .main-content {
+                margin-left: 0;
+                margin-top: 60px;
+            }
+            .harshwal-header {
+                padding: 10px 15px;
+            }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Harshwal Header -->
+    <header class="harshwal-header">
+        <div class="harshwal-logo">
+            <div class="harshwal-logo-icon">H</div>
+            <span class="harshwal-logo-text">HARSHWAL</span>
+        </div>
+        <div class="harshwal-app-name text-end">
+            <strong>Capital Addition Tool</strong><br>
+            <small>By Harshwal Consulting Services</small>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <i class="bi bi-building-check"></i> Capital Addition Tool
+        </div>
+        
+        <ul class="nav-steps">
+            <li class="nav-step {% if request.endpoint == 'index' %}active{% endif %}">
+                <a href="{{ url_for('index') }}">
+                    <span class="step-number"><i class="bi bi-house"></i></span>
+                    Dashboard
+                </a>
+            </li>
+            <li class="nav-step {% if request.endpoint == 'upload_gl' %}active{% endif %}">
+                <a href="{{ url_for('upload_gl') }}">
+                    <span class="step-number">1</span>
+                    Upload GL
+                </a>
+            </li>
+            <li class="nav-step {% if request.endpoint == 'filter_transactions' %}active{% endif %}">
+                <a href="{{ url_for('filter_transactions') }}">
+                    <span class="step-number">2</span>
+                    Filter & Review
+                </a>
+            </li>
+            <li class="nav-step {% if request.endpoint == 'upload_documents' %}active{% endif %}">
+                <a href="{{ url_for('upload_documents') }}">
+                    <span class="step-number">3</span>
+                    Upload Invoices
+                </a>
+            </li>
+            <li class="nav-step {% if request.endpoint == 'validate_assets' %}active{% endif %}">
+                <a href="{{ url_for('validate_assets') }}">
+                    <span class="step-number">4</span>
+                    Validate Assets
+                </a>
+            </li>
+            <li class="nav-step {% if request.endpoint == 'final_output' %}active{% endif %}">
+                <a href="{{ url_for('final_output') }}">
+                    <span class="step-number">5</span>
+                    Final Output
+                </a>
+            </li>
+        </ul>
+
+        <div class="mt-auto pt-4 border-top border-secondary">
+            <a href="{{ url_for('settings_page') }}" class="btn btn-outline-info btn-sm w-100 mb-2 {% if request.endpoint == 'settings_page' %}active{% endif %}">
+                <i class="bi bi-gear"></i> Settings
+            </a>
+            <a href="{{ url_for('reset_session') }}" class="btn btn-outline-light btn-sm w-100">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset Session
+            </a>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' if category == 'error' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show" role="alert">
+                        <i class="bi bi-{{ 'check-circle' if category == 'success' else 'exclamation-circle' if category == 'error' else 'exclamation-triangle' if category == 'warning' else 'info-circle' }}"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            $('.select2').select2({
+                theme: 'bootstrap-5',
+                width: '100%'
+            });
+        });
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

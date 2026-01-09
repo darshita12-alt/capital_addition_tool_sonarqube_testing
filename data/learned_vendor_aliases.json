@@ -1,0 +1,103 @@
+{
+    "_description": "Vendor aliases for matching GL transactions to invoices. Add variations here to improve matching.",
+    "_last_updated": "2026-01-07",
+    "_usage": "Keys are canonical vendor names (lowercase). Values are arrays of alternative spellings/variations.",
+    "_count": 20,
+    "aliases": {
+        "randell richardson heating & ac": [
+            "randell richardson heating ac",
+            "randell richardson heating a/c",
+            "randell richardson hvac",
+            "richardson heating",
+            "randell richardson"
+        ],
+        "awe home repair & construction": [
+            "awe-home repair & construction",
+            "awehome repair construction",
+            "awe home repair construction",
+            "awe home repair",
+            "awe construction"
+        ],
+        "brk management llc": [
+            "brk management",
+            "brk management llc vertilla",
+            "brk mgmt"
+        ],
+        "taylor's hvac inc": [
+            "taylors hvac inc",
+            "taylor hvac",
+            "taylors hvac"
+        ],
+        "taylors renovation co": [
+            "taylors revonation co",
+            "taylors renovation",
+            "taylor renovation"
+        ],
+        "infranet technologies group inc": [
+            "infranet technologies group",
+            "infranet technologies",
+            "infranet tech",
+            "va infranet technologies group"
+        ],
+        "belson outdoors llc": [
+            "belson outdoors",
+            "belson outdoor"
+        ],
+        "roofs r us construction": [
+            "roofs r us",
+            "roofs us construction",
+            "roofs us construction anthony"
+        ],
+        "blue arrow inc": [
+            "blue arrow",
+            "bluearrow"
+        ],
+        "pnc bank": [
+            "pnc bank - 0580",
+            "pnc"
+        ],
+        "canon financial services": [
+            "canon financial services inc",
+            "canon financial"
+        ],
+        "blue cross blue shield": [
+            "blue cross blue shield of nc",
+            "bcbs",
+            "bcbs tribal"
+        ],
+        "land planning & design inc": [
+            "land planning design inc",
+            "land planning & design",
+            "land planning"
+        ],
+        "grainger": [
+            "w.w. grainger",
+            "ww grainger",
+            "grainger inc"
+        ],
+        "lowe's": [
+            "lowes",
+            "lowe's home improvement"
+        ],
+        "home depot": [
+            "the home depot",
+            "homedepot"
+        ],
+        "auto-owners insurance": [
+            "auto owners insurance",
+            "autoowners insurance"
+        ],
+        "amerind risk management": [
+            "amerind risk management corporation",
+            "amerind risk"
+        ],
+        "halifax county": [
+            "halifax county tax collector",
+            "halifax county tax"
+        ],
+        "jonathan cushman cpa": [
+            "jonathan cushman cpa llc",
+            "cushman cpa"
+        ]
+    }
+}

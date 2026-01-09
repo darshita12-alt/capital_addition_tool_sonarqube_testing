@@ -1,0 +1,1477 @@
+{% extends "base.html" %}
+
+{% block title %}Step 2: Filter & Review Transactions - Capital Addition Tool{% endblock %}
+
+{% block extra_css %}
+<style>
+    .gl-override-select {
+        min-width: 140px;
+        font-size: 0.8rem;
+        padding: 2px 6px;
+    }
+    .override-badge {
+        font-size: 0.7rem;
+    }
+    /* GL Match indicators */
+    .gl-match-badge {
+        font-size: 0.7rem;
+        padding: 2px 6px;
+    }
+    .gl-match-perfect {
+        background: #c6efce;
+        color: #276749;
+    }
+    .gl-match-partial {
+        background: #ffeb9c;
+        color: #92400e;
+    }
+    .gl-match-none {
+        background: #ffc7ce;
+        color: #c53030;
+    }
+    /* Manual selection checkbox */
+    .trans-select-cb {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+    }
+    .selected-row {
+        background-color: rgba(56, 161, 105, 0.15) !important;
+    }
+    /* Keyword highlight */
+    .keyword-highlight {
+        background-color: #fef08a;
+        padding: 0 2px;
+        border-radius: 2px;
+    }
+    /* Extra small buttons */
+    .btn-xs {
+        padding: 0.15rem 0.4rem;
+        font-size: 0.7rem;
+    }
+    /* GL Code Selector Styles */
+    .gl-selector-container {
+        border: 2px solid #0d6efd;
+        border-radius: 8px;
+        background: #f8f9fa;
+    }
+    .gl-code-list {
+        max-height: 450px;
+        overflow-y: auto;
+    }
+    .gl-code-item {
+        padding: 8px 12px;
+        border-bottom: 1px solid #e9ecef;
+        cursor: pointer;
+        transition: background-color 0.15s;
+    }
+    .gl-code-item:hover {
+        background-color: #e7f1ff;
+    }
+    .gl-code-item.selected {
+        background-color: #d1e7dd;
+    }
+    .gl-code-item .gl-badge {
+        font-weight: 600;
+        min-width: 60px;
+        display: inline-block;
+        text-align: center;
+    }
+    .gl-code-item .gl-name {
+        color: #495057;
+    }
+    .gl-stats-bar {
+        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+        color: white;
+        padding: 10px 15px;
+        border-radius: 6px 6px 0 0;
+    }
+    .filter-tab {
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+    }
+    .filter-tab.active {
+        background: white;
+        color: #0d6efd;
+        font-weight: 600;
+    }
+    .filter-tab:not(.active) {
+        background: rgba(255,255,255,0.2);
+        color: white;
+    }
+    .filter-tab:not(.active):hover {
+        background: rgba(255,255,255,0.3);
+    }
+    /* Dropdown filter styles */
+    .gl-header-row {
+        z-index: 10;
+    }
+    .dropdown-filter-list .filter-option {
+        padding: 4px 8px;
+        cursor: pointer;
+        border-radius: 4px;
+        font-size: 0.85rem;
+    }
+    .dropdown-filter-list .filter-option:hover {
+        background-color: #e9ecef;
+    }
+    .dropdown-filter-list .filter-option.selected {
+        background-color: #d1e7dd;
+    }
+    .dropdown-filter-list .filter-option input {
+        margin-right: 8px;
+    }
+    .filter-active {
+        color: #ffc107 !important;
+    }
+    /* Auto-selected GL codes styling */
+    .gl-code-item.auto-selected {
+        background-color: #d1e7dd;
+        border-left: 3px solid #198754;
+    }
+    .gl-code-item.not-auto-selected {
+        background-color: #f8f9fa;
+        border-left: 3px solid #6c757d;
+    }
+    .gl-code-item.auto-selected:hover {
+        background-color: #c3e6cb;
+    }
+    .gl-code-item.not-auto-selected:hover {
+        background-color: #e9ecef;
+    }
+    /* Separator between auto-selected and non-selected */
+    .gl-separator {
+        background: linear-gradient(90deg, #dee2e6, #6c757d, #dee2e6);
+        height: 2px;
+        margin: 10px 0;
+    }
+    .gl-separator-text {
+        background: #f8f9fa;
+        padding: 4px 12px;
+        font-size: 0.75rem;
+        color: #6c757d;
+        text-align: center;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-funnel"></i> Step 2: Filter & Review Transactions</h1>
+    <p>Apply filters to identify potential capital assets. Select GL codes to include in your analysis.</p>
+</div>
+
+<!-- Quick Instructions -->
+<div class="alert alert-info mb-3">
+    <h6><i class="bi bi-info-circle"></i> How to Use This Page:</h6>
+    <ol class="mb-0 small">
+        <li><strong>Set Minimum Amount</strong> - Default is $5,000. Adjust based on your organization's capital threshold.</li>
+        <li><strong>Select GL Codes</strong> - Use the search box to find and select GL codes. You can search by code or name.</li>
+        <li><strong>Click "Preview Results"</strong> - See how many transactions match your filters before applying.</li>
+        <li><strong>Click "Apply Filters & Continue"</strong> - Proceed to next step with filtered transactions.</li>
+    </ol>
+</div>
+
+<!-- Toolbar: Search, Duplicates, Presets -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <div class="row align-items-center">
+            <!-- Search -->
+            <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="searchInput" placeholder="Search transactions...">
+                    <button class="btn btn-outline-primary" type="button" id="searchBtn">Search</button>
+                </div>
+            </div>
+            <!-- Duplicate Detection -->
+            <div class="col-md-3">
+                <button class="btn btn-sm btn-outline-warning w-100" id="detectDuplicatesBtn">
+                    <i class="bi bi-files"></i> Detect Duplicates
+                </button>
+            </div>
+            <!-- Filter Presets -->
+            <div class="col-md-5">
+                <div class="d-flex gap-2">
+                    <select class="form-select form-select-sm" id="presetSelect">
+                        <option value="">-- Load Preset --</option>
+                    </select>
+                    <button class="btn btn-sm btn-outline-success" id="savePresetBtn" title="Save Current Filters as Preset">
+                        <i class="bi bi-save"></i> Save
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" id="deletePresetBtn" title="Delete Selected Preset" disabled>
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search Results Modal -->
+<div class="modal fade" id="searchModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-search"></i> Search Results</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="searchResults"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Duplicates Modal -->
+<div class="modal fade" id="duplicatesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-files"></i> Potential Duplicates</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="duplicateResults"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Capital Keywords Modal -->
+<div class="modal fade" id="keywordsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-tags"></i> Manage AI Suggested Keywords</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-3">
+                    <i class="bi bi-info-circle"></i> GL codes with account names containing <strong>Capital Keywords</strong> are auto-selected.
+                    <strong>Exclude Keywords</strong> prevent auto-selection even if a capital keyword is present.
+                </p>
+
+                <div class="row">
+                    <!-- Capital Keywords Column -->
+                    <div class="col-md-6">
+                        <div class="card border-success">
+                            <div class="card-header bg-success text-white py-2">
+                                <i class="bi bi-check-circle"></i> Capital Keywords
+                                <span class="badge bg-light text-success float-end" id="capitalKeywordCount">0</span>
+                            </div>
+                            <div class="card-body p-2">
+                                <!-- Add new capital keyword -->
+                                <div class="input-group input-group-sm mb-2">
+                                    <input type="text" class="form-control" id="newCapitalKeyword" placeholder="Add new keyword...">
+                                    <button class="btn btn-success" type="button" id="addCapitalKeywordBtn">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+                                </div>
+                                <!-- Capital keywords list -->
+                                <div id="capitalKeywordsList" style="max-height: 250px; overflow-y: auto;">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Exclude Keywords Column -->
+                    <div class="col-md-6">
+                        <div class="card border-danger">
+                            <div class="card-header bg-danger text-white py-2">
+                                <i class="bi bi-x-circle"></i> Exclude Keywords
+                                <span class="badge bg-light text-danger float-end" id="excludeKeywordCount">0</span>
+                            </div>
+                            <div class="card-body p-2">
+                                <!-- Add new exclude keyword -->
+                                <div class="input-group input-group-sm mb-2">
+                                    <input type="text" class="form-control" id="newExcludeKeyword" placeholder="Add new keyword...">
+                                    <button class="btn btn-danger" type="button" id="addExcludeKeywordBtn">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+                                </div>
+                                <!-- Exclude keywords list -->
+                                <div id="excludeKeywordsList" style="max-height: 250px; overflow-y: auto;">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="keywordsError" class="alert alert-danger d-none mt-3"></div>
+                <div id="keywordsSuccess" class="alert alert-success d-none mt-3"></div>
+            </div>
+            <div class="modal-footer">
+                <small class="text-muted me-auto">
+                    <i class="bi bi-lightbulb"></i> Changes take effect on next page load
+                </small>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="location.reload()">
+                    <i class="bi bi-arrow-clockwise"></i> Reload Page
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create New GL Code Modal -->
+<div class="modal fade" id="createGLModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Create New GL Code</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createGLForm">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">GL Code <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="newGLCode" placeholder="e.g., 5900" required
+                               pattern="[0-9]+" title="GL code must be numeric">
+                        <small class="text-muted">Enter a unique numeric code</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="newGLName" placeholder="e.g., Equipment Purchase" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Category</label>
+                        <select class="form-select" id="newGLCategory">
+                            <option value="Equipment">Equipment</option>
+                            <option value="Building">Building</option>
+                            <option value="Building Improvement">Building Improvement</option>
+                            <option value="Vehicle">Vehicle</option>
+                            <option value="Technology">Technology</option>
+                            <option value="Furniture">Furniture</option>
+                            <option value="Housing">Housing</option>
+                            <option value="Grounds">Grounds</option>
+                            <option value="Recreation">Recreation</option>
+                            <option value="Services">Services</option>
+                            <option value="Supplies">Supplies</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="newGLIsCapital" checked>
+                            <label class="form-check-label" for="newGLIsCapital">
+                                <strong>Is Capital Asset?</strong>
+                            </label>
+                        </div>
+                        <small class="text-muted">Enable if this GL code represents capital expenditures</small>
+                    </div>
+                </form>
+                <div id="createGLError" class="alert alert-danger d-none"></div>
+                <div id="createGLSuccess" class="alert alert-success d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" id="saveNewGLBtn">
+                    <i class="bi bi-check-lg"></i> Create GL Code
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Left Column: Filter Settings -->
+    <div class="col-lg-4">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-sliders"></i> Filter Settings
+            </div>
+            <div class="card-body">
+                <form method="POST" id="filterForm">
+                    <!-- Hidden field to store selected GL codes from right panel -->
+                    <input type="hidden" name="selected_data_gl_codes" id="selectedGLCodesHidden" value="">
+
+                    <!-- Amount Filter -->
+                    <div class="mb-3 p-2 bg-light rounded">
+                        <label class="form-label fw-bold"><i class="bi bi-currency-dollar"></i> Minimum Amount ($) <span class="text-danger">*</span></label>
+                        <input type="number" name="min_amount" id="minAmount" class="form-control form-control-lg"
+                               value="{{ min_amount }}" min="0" step="100">
+                        <small class="text-muted">Only transactions above this amount will be included</small>
+                    </div>
+
+                    <hr>
+
+                    <!-- Advanced Filters - Collapsible -->
+                    <details class="mb-3">
+                        <summary class="fw-bold cursor-pointer"><i class="bi bi-gear"></i> Advanced Filters (Optional)</summary>
+                        <div class="mt-2 p-2 border rounded">
+                            <!-- Smart Filtering Toggle (ON by default) -->
+                            <div class="mb-3">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="useSmartFiltering"
+                                           name="use_smart_filtering" {% if use_smart_filtering is not defined or use_smart_filtering %}checked{% endif %}>
+                                    <label class="form-check-label" for="useSmartFiltering">
+                                        <strong>Smart Filtering</strong>
+                                    </label>
+                                </div>
+                                <small class="text-muted">When ON, auto-excludes obvious expenses (recommended). Turn OFF to include all transactions above amount threshold.</small>
+                            </div>
+
+                            <!-- Date Range Filter -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-calendar-range"></i> Date Range</label>
+                                <div class="btn-group btn-group-sm w-100 mb-2" role="group">
+                                    <button type="button" class="btn btn-outline-secondary date-quick-btn" data-range="this_month">This Month</button>
+                                    <button type="button" class="btn btn-outline-secondary date-quick-btn" data-range="this_quarter">This Qtr</button>
+                                    <button type="button" class="btn btn-outline-secondary date-quick-btn" data-range="this_year">This Year</button>
+                                </div>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <input type="date" name="date_from" id="dateFrom" class="form-control form-control-sm" value="{{ date_from }}">
+                                        <small class="text-muted">From</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="date" name="date_to" id="dateTo" class="form-control form-control-sm" value="{{ date_to }}">
+                                        <small class="text-muted">To</small>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-link text-muted p-0 mt-1" id="clearDatesBtn">
+                                    <i class="bi bi-x"></i> Clear dates
+                                </button>
+                            </div>
+
+                            <!-- Vendor Filter -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-building"></i> Vendor Contains</label>
+                                <input type="text" name="vendor_filter" id="vendorFilter" class="form-control form-control-sm"
+                                       value="{{ vendor_filter }}" placeholder="e.g., Dell, Microsoft">
+                            </div>
+
+                            <!-- Keyword Filter -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-search"></i> Must Include Keywords</label>
+                                <input type="text" name="keyword_filter" id="keywordFilter" class="form-control form-control-sm"
+                                       value="{{ keyword_filter }}" placeholder="e.g., equipment, vehicle">
+                                <small class="text-muted">Comma-separated</small>
+                            </div>
+
+                            <!-- Exclude Keywords Filter -->
+                            <div class="mb-3">
+                                <label class="form-label"><i class="bi bi-x-circle"></i> Exclude Keywords</label>
+                                <input type="text" name="exclude_keywords_filter" id="excludeKeywordsFilter" class="form-control form-control-sm"
+                                       value="{{ exclude_keywords_filter }}" placeholder="e.g., repair, maintenance">
+                                <small class="text-muted">Comma-separated</small>
+                            </div>
+                        </div>
+                    </details>
+
+                    <hr>
+
+                    <!-- Action Buttons -->
+                    <button type="button" class="btn btn-outline-primary w-100 mb-2" id="previewBtn">
+                        <i class="bi bi-eye"></i> Preview Results
+                    </button>
+
+                    <div id="previewResults" class="alert alert-success d-none mb-2">
+                        <h5 class="mb-1"><i class="bi bi-check-circle"></i> Preview Results</h5>
+                        <div>Found <strong><span id="previewCount">0</span></strong> potential capital assets</div>
+                        <div>Total Value: <strong>$<span id="previewValue">0</span></strong></div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="bi bi-funnel"></i> Apply Filters & Continue
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Filter Rules Reference -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> Smart Filter Rules
+            </div>
+            <div class="card-body">
+                <ul class="small mb-0">
+                    <li><strong>Amount Threshold</strong>: Filters transactions above specified amount</li>
+                    <li><strong>GL Code Selection</strong>: Only selected GL codes are included</li>
+                    <li><strong>Keyword Detection</strong>: Identifies capital assets by description keywords</li>
+                    <li class="text-danger"><strong>Auto-Excludes</strong>: Professional fees, supplies, utilities, payroll, etc.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: GL Code Selector (Expanded) -->
+    <div class="col-lg-8">
+        <div class="gl-selector-container">
+            <!-- Stats Bar -->
+            <div class="gl-stats-bar d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0"><i class="bi bi-database"></i> GL Codes for Capital Assets</h5>
+                    <small>Select GL codes to include in your capital asset analysis</small>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="badge bg-light text-primary fs-6" id="totalGLCount">{{ unique_gl_codes_from_data|length }} Total</span>
+                    <span class="badge bg-success fs-6" id="selectedGLCount">0 Selected</span>
+                </div>
+            </div>
+
+            <!-- Filter Tabs & Search -->
+            <div class="p-3 bg-white border-bottom">
+                <div class="row align-items-center">
+                    <!-- GL Range Filter Tabs -->
+                    <div class="col-12">
+                        <div class="btn-group" role="group">
+                            <input type="radio" class="btn-check" name="glRangeToggle" id="range4digit" value="4digit" autocomplete="off">
+                            <label class="btn btn-outline-primary btn-sm" for="range4digit">4-Digit (5000-9999)</label>
+
+                            <input type="radio" class="btn-check" name="glRangeToggle" id="range5digit" value="5digit" autocomplete="off">
+                            <label class="btn btn-outline-primary btn-sm" for="range5digit">5-Digit (50000-99999)</label>
+
+                            <input type="radio" class="btn-check" name="glRangeToggle" id="rangeAll" value="all" autocomplete="off" checked>
+                            <label class="btn btn-outline-primary btn-sm" for="rangeAll">All</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="mt-2 d-flex justify-content-between align-items-center">
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-info" id="selectAISuggested" title="Select only AI suggested capital asset GL codes">
+                            <i class="bi bi-robot"></i> AI Suggested Only
+                        </button>
+                        <button type="button" class="btn btn-outline-info" id="manageKeywordsBtn" data-bs-toggle="modal" data-bs-target="#keywordsModal" title="Manage AI suggested keywords">
+                            <i class="bi bi-tags"></i> Manage Keywords
+                        </button>
+                        <button type="button" class="btn btn-success" id="selectAllGL">
+                            <i class="bi bi-check-all"></i> Select All
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" id="clearAllGL">
+                            <i class="bi bi-x-lg"></i> Clear All
+                        </button>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#createGLModal">
+                        <i class="bi bi-plus-lg"></i> Add New GL Code
+                    </button>
+                </div>
+            </div>
+
+            <!-- GL Code List with Header -->
+            <div class="gl-code-list bg-white">
+                {% if unique_gl_codes_from_data %}
+                    <!-- Table Header with Dropdown Filters -->
+                    <div class="gl-header-row d-flex align-items-center bg-dark text-white py-2 px-3 sticky-top">
+                        <div style="width: 40px;">
+                            <input type="checkbox" class="form-check-input" id="headerSelectAll" title="Select/Deselect All Visible">
+                        </div>
+                        <div style="width: 120px;" class="position-relative">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-dark dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside">
+                                    <i class="bi bi-hash"></i> GL Code <i class="bi bi-funnel-fill small"></i>
+                                </button>
+                                <div class="dropdown-menu p-2" style="min-width: 200px;">
+                                    <input type="text" class="form-control form-control-sm mb-2" id="glCodeDropdownSearch" placeholder="Search GL Code...">
+                                    <div class="dropdown-filter-list" id="glCodeFilterList" style="max-height: 200px; overflow-y: auto;">
+                                        <!-- Populated by JS -->
+                                    </div>
+                                    <hr class="my-2">
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-success flex-grow-1" id="glCodeFilterSelectAll">All</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" id="glCodeFilterClear">Clear</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1 position-relative">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-dark dropdown-toggle d-flex align-items-center gap-1" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside">
+                                    <i class="bi bi-card-text"></i> Account Name <i class="bi bi-funnel-fill small"></i>
+                                </button>
+                                <div class="dropdown-menu p-2" style="min-width: 280px;">
+                                    <input type="text" class="form-control form-control-sm mb-2" id="accountNameDropdownSearch" placeholder="Search Account Name...">
+                                    <div class="dropdown-filter-list" id="accountNameFilterList" style="max-height: 200px; overflow-y: auto;">
+                                        <!-- Populated by JS -->
+                                    </div>
+                                    <hr class="my-2">
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-success flex-grow-1" id="accountFilterSelectAll">All</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" id="accountFilterClear">Clear</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GL Code Items - Auto-selected (capital assets) shown first, then unselected -->
+                    {% for code, account_name, auto_select in unique_gl_codes_from_data %}
+                        {% set code_int = code|int %}
+                        <div class="gl-code-item {% if auto_select %}auto-selected{% else %}not-auto-selected{% endif %}"
+                             data-code="{{ code_int }}"
+                             data-name="{{ account_name|lower if account_name else '' }}"
+                             data-name-original="{{ account_name or '' }}"
+                             data-auto-select="{{ 'true' if auto_select else 'false' }}">
+                            <div class="d-flex align-items-center">
+                                <div style="width: 40px;">
+                                    <input type="checkbox" class="form-check-input gl-checkbox"
+                                           name="selected_data_gl_codes" value="{{ code }}"
+                                           id="gl_{{ code }}" data-code="{{ code_int }}" {% if auto_select %}checked{% endif %}>
+                                </div>
+                                <label class="d-flex align-items-center flex-grow-1 mb-0" for="gl_{{ code }}" style="cursor: pointer;">
+                                    <span class="badge {% if auto_select %}bg-success{% else %}bg-secondary{% endif %} gl-badge" style="width: 80px; text-align: center;">{{ code }}</span>
+                                    <span class="gl-name ms-3">{{ account_name or '(No name)' }}</span>
+                                    {% if auto_select %}
+                                    <span class="badge bg-info ms-2" style="font-size: 0.65rem;">AI Suggested</span>
+                                    {% endif %}
+                                </label>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-exclamation-triangle fs-1"></i>
+                        <p class="mt-2">No GL codes found in your data.<br>Make sure you mapped the GL Code column during upload.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Selection Summary Footer -->
+            <div class="p-3 bg-light border-top">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div id="selectionSummary" class="small">
+                        <i class="bi bi-info-circle text-primary"></i>
+                        <span id="summaryText">Calculating...</span>
+                    </div>
+                    <div class="small text-muted" id="rangeInfo">
+                        Showing all GL codes
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // ==================== GL CODE SELECTOR ====================
+
+    // Update selected count and summary
+    function updateSelectionCount() {
+        const visibleItems = $('.gl-code-item:visible');
+        const selectedVisible = visibleItems.find('.gl-checkbox:checked').length;
+        const totalVisible = visibleItems.length;
+        const totalSelected = $('.gl-checkbox:checked').length;
+        const autoSelectedCount = $('.gl-code-item.auto-selected').length;
+
+        // Show count of visible selected (these will be submitted)
+        $('#selectedGLCount').text(selectedVisible + ' Selected');
+
+        // Update header checkbox state
+        if (selectedVisible === totalVisible && totalVisible > 0) {
+            $('#headerSelectAll').prop('checked', true).prop('indeterminate', false);
+        } else if (selectedVisible === 0) {
+            $('#headerSelectAll').prop('checked', false).prop('indeterminate', false);
+        } else {
+            $('#headerSelectAll').prop('checked', false).prop('indeterminate', true);
+        }
+
+        if (selectedVisible === 0) {
+            $('#summaryText').html('<span class="text-warning"><strong>No GL codes selected</strong> - Please select GL codes from the visible list to continue</span>');
+        } else if (totalVisible < $('.gl-code-item').length) {
+            // Range filter is active
+            $('#summaryText').html('<span class="text-success"><strong>' + selectedVisible + '</strong> of <strong>' + totalVisible + '</strong> visible GL codes selected (will be submitted)</span>');
+        } else {
+            const aiSuggestedSelected = $('.gl-code-item.auto-selected .gl-checkbox:checked').length;
+            $('#summaryText').html('<span class="text-success"><strong>' + selectedVisible + '</strong> GL codes selected (' + aiSuggestedSelected + ' AI suggested)</span>');
+        }
+
+        // Update visual state
+        $('.gl-code-item').each(function() {
+            const checkbox = $(this).find('.gl-checkbox');
+            if (checkbox.is(':checked')) {
+                $(this).addClass('selected');
+            } else {
+                $(this).removeClass('selected');
+            }
+        });
+    }
+
+    // Filter GL codes by range
+    function applyRangeFilter() {
+        const rangeType = $('input[name="glRangeToggle"]:checked').val();
+        let minCode, maxCode, rangeText;
+
+        if (rangeType === '4digit') {
+            minCode = 5000;
+            maxCode = 9999;
+            rangeText = 'Showing 4-digit GL codes (5000-9999)';
+        } else if (rangeType === '5digit') {
+            minCode = 50000;
+            maxCode = 99999;
+            rangeText = 'Showing 5-digit GL codes (50000-99999)';
+        } else {
+            minCode = 0;
+            maxCode = 999999;
+            rangeText = 'Showing all GL codes';
+        }
+
+        $('#rangeInfo').text(rangeText);
+
+        // Apply all filters (range + dropdown)
+        applyAllFilters();
+    }
+
+    // Update visible count in header
+    function updateVisibleCount() {
+        const visibleCount = $('.gl-code-item:visible').length;
+        const totalCount = $('.gl-code-item').length;
+
+        if (visibleCount < totalCount) {
+            $('#totalGLCount').text(visibleCount + ' of ' + totalCount + ' Shown');
+        } else {
+            $('#totalGLCount').text(totalCount + ' Total');
+        }
+
+        updateSelectionCount();
+    }
+
+    // Get current filter values for API
+    // IMPORTANT: Only include VISIBLE and CHECKED GL codes
+    function getCurrentFilters() {
+        const selectedGLCodes = [];
+        $('.gl-code-item:visible .gl-checkbox:checked').each(function() {
+            selectedGLCodes.push($(this).val());
+        });
+
+        return {
+            min_amount: $('#minAmount').val(),
+            date_from: $('#dateFrom').val(),
+            date_to: $('#dateTo').val(),
+            vendor_filter: $('#vendorFilter').val(),
+            keyword_filter: $('#keywordFilter').val(),
+            exclude_keywords_filter: $('#excludeKeywordsFilter').val(),
+            use_smart_filtering: $('#useSmartFiltering').is(':checked'),
+            selected_data_gl_codes: selectedGLCodes
+        };
+    }
+
+    // Date range quick buttons
+    function setDateRange(range) {
+        const today = new Date();
+        let fromDate, toDate;
+
+        switch(range) {
+            case 'this_month':
+                fromDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                toDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+                break;
+            case 'this_quarter':
+                const thisQ = Math.floor(today.getMonth() / 3);
+                fromDate = new Date(today.getFullYear(), thisQ * 3, 1);
+                toDate = new Date(today.getFullYear(), thisQ * 3 + 3, 0);
+                break;
+            case 'this_year':
+                fromDate = new Date(today.getFullYear(), 0, 1);
+                toDate = new Date(today.getFullYear(), 11, 31);
+                break;
+        }
+
+        $('#dateFrom').val(fromDate.toISOString().split('T')[0]);
+        $('#dateTo').val(toDate.toISOString().split('T')[0]);
+    }
+
+    // Load presets
+    function loadPresets() {
+        $.get('/api/filter-presets', function(presets) {
+            const select = $('#presetSelect');
+            select.find('option:not(:first)').remove();
+            Object.keys(presets).forEach(function(name) {
+                select.append(`<option value="${name}">${name}</option>`);
+            });
+            window.filterPresets = presets;
+        });
+    }
+
+    // ==================== DROPDOWN FILTER FUNCTIONS ====================
+    // Store selected filter values
+    let glCodeFilterValues = new Set();
+    let accountNameFilterValues = new Set();
+
+    // Populate dropdown filter lists
+    function populateDropdownFilters() {
+        const glCodes = new Set();
+        const accountNames = new Set();
+
+        $('.gl-code-item').each(function() {
+            const code = $(this).data('code').toString();
+            const name = $(this).data('name-original') || '(No name)';
+            glCodes.add(code);
+            accountNames.add(name);
+            // Initially all are selected
+            glCodeFilterValues.add(code);
+            accountNameFilterValues.add(name);
+        });
+
+        // Populate GL Code filter list
+        let glHtml = '';
+        Array.from(glCodes).sort((a, b) => parseInt(a) - parseInt(b)).forEach(code => {
+            glHtml += `<div class="filter-option selected" data-value="${code}">
+                <input type="checkbox" checked> ${code}
+            </div>`;
+        });
+        $('#glCodeFilterList').html(glHtml);
+
+        // Populate Account Name filter list
+        let nameHtml = '';
+        Array.from(accountNames).sort().forEach(name => {
+            nameHtml += `<div class="filter-option selected" data-value="${name}">
+                <input type="checkbox" checked> ${name.substring(0, 40)}${name.length > 40 ? '...' : ''}
+            </div>`;
+        });
+        $('#accountNameFilterList').html(nameHtml);
+    }
+
+    // Apply dropdown filters to GL list
+    function applyDropdownFilters() {
+        $('.gl-code-item').each(function() {
+            const code = $(this).data('code').toString();
+            const name = $(this).data('name-original') || '(No name)';
+
+            const codeMatch = glCodeFilterValues.size === 0 || glCodeFilterValues.has(code);
+            const nameMatch = accountNameFilterValues.size === 0 || accountNameFilterValues.has(name);
+
+            if (codeMatch && nameMatch) {
+                $(this).data('dropdown-visible', true);
+            } else {
+                $(this).data('dropdown-visible', false);
+            }
+        });
+
+        applyAllFilters();
+        updateFilterIndicators();
+    }
+
+    // Apply all filters (range + dropdown)
+    function applyAllFilters() {
+        const rangeType = $('input[name="glRangeToggle"]:checked').val();
+        let minCode = 0, maxCode = 999999;
+
+        if (rangeType === '4digit') {
+            minCode = 5000; maxCode = 9999;
+        } else if (rangeType === '5digit') {
+            minCode = 50000; maxCode = 99999;
+        }
+
+        $('.gl-code-item').each(function() {
+            const code = parseInt($(this).data('code')) || 0;
+            const dropdownVisible = $(this).data('dropdown-visible') !== false;
+
+            if (code >= minCode && code <= maxCode && dropdownVisible) {
+                $(this).show();
+            } else {
+                $(this).hide();
+            }
+        });
+
+        updateVisibleCount();
+    }
+
+    // Update filter indicator icons
+    function updateFilterIndicators() {
+        const totalGLCodes = new Set();
+        const totalNames = new Set();
+        $('.gl-code-item').each(function() {
+            totalGLCodes.add($(this).data('code').toString());
+            totalNames.add($(this).data('name-original') || '(No name)');
+        });
+
+        // Show filter active indicator if not all selected
+        if (glCodeFilterValues.size < totalGLCodes.size) {
+            $('#glCodeFilterList').closest('.dropdown').find('.bi-funnel-fill').addClass('filter-active');
+        } else {
+            $('#glCodeFilterList').closest('.dropdown').find('.bi-funnel-fill').removeClass('filter-active');
+        }
+
+        if (accountNameFilterValues.size < totalNames.size) {
+            $('#accountNameFilterList').closest('.dropdown').find('.bi-funnel-fill').addClass('filter-active');
+        } else {
+            $('#accountNameFilterList').closest('.dropdown').find('.bi-funnel-fill').removeClass('filter-active');
+        }
+    }
+
+    $(document).ready(function() {
+        // Initialize
+        updateSelectionCount();
+        loadPresets();
+        populateDropdownFilters();
+
+        // ==================== DROPDOWN FILTER HANDLERS ====================
+        // GL Code dropdown filter option click
+        $(document).on('click', '#glCodeFilterList .filter-option', function() {
+            const value = $(this).data('value').toString();
+            const checkbox = $(this).find('input');
+
+            if (glCodeFilterValues.has(value)) {
+                glCodeFilterValues.delete(value);
+                checkbox.prop('checked', false);
+                $(this).removeClass('selected');
+            } else {
+                glCodeFilterValues.add(value);
+                checkbox.prop('checked', true);
+                $(this).addClass('selected');
+            }
+            applyDropdownFilters();
+        });
+
+        // Account Name dropdown filter option click
+        $(document).on('click', '#accountNameFilterList .filter-option', function() {
+            const value = $(this).data('value');
+            const checkbox = $(this).find('input');
+
+            if (accountNameFilterValues.has(value)) {
+                accountNameFilterValues.delete(value);
+                checkbox.prop('checked', false);
+                $(this).removeClass('selected');
+            } else {
+                accountNameFilterValues.add(value);
+                checkbox.prop('checked', true);
+                $(this).addClass('selected');
+            }
+            applyDropdownFilters();
+        });
+
+        // GL Code dropdown search
+        $('#glCodeDropdownSearch').on('input', function() {
+            const query = $(this).val().toLowerCase();
+            $('#glCodeFilterList .filter-option').each(function() {
+                const value = $(this).data('value').toString().toLowerCase();
+                $(this).toggle(value.includes(query));
+            });
+        });
+
+        // Account Name dropdown search
+        $('#accountNameDropdownSearch').on('input', function() {
+            const query = $(this).val().toLowerCase();
+            $('#accountNameFilterList .filter-option').each(function() {
+                const value = $(this).data('value').toLowerCase();
+                $(this).toggle(value.includes(query));
+            });
+        });
+
+        // GL Code filter Select All
+        $('#glCodeFilterSelectAll').click(function() {
+            $('#glCodeFilterList .filter-option').each(function() {
+                const value = $(this).data('value').toString();
+                glCodeFilterValues.add(value);
+                $(this).find('input').prop('checked', true);
+                $(this).addClass('selected');
+            });
+            applyDropdownFilters();
+        });
+
+        // GL Code filter Clear
+        $('#glCodeFilterClear').click(function() {
+            glCodeFilterValues.clear();
+            $('#glCodeFilterList .filter-option').each(function() {
+                $(this).find('input').prop('checked', false);
+                $(this).removeClass('selected');
+            });
+            applyDropdownFilters();
+        });
+
+        // Account filter Select All
+        $('#accountFilterSelectAll').click(function() {
+            $('#accountNameFilterList .filter-option').each(function() {
+                const value = $(this).data('value');
+                accountNameFilterValues.add(value);
+                $(this).find('input').prop('checked', true);
+                $(this).addClass('selected');
+            });
+            applyDropdownFilters();
+        });
+
+        // Account filter Clear
+        $('#accountFilterClear').click(function() {
+            accountNameFilterValues.clear();
+            $('#accountNameFilterList .filter-option').each(function() {
+                $(this).find('input').prop('checked', false);
+                $(this).removeClass('selected');
+            });
+            applyDropdownFilters();
+        });
+
+        // Header Select All checkbox
+        $('#headerSelectAll').change(function() {
+            const isChecked = $(this).is(':checked');
+            $('.gl-code-item:visible .gl-checkbox').prop('checked', isChecked);
+            updateSelectionCount();
+        });
+
+        // ==================== FORM SUBMIT HANDLER ====================
+        // Populate hidden field with selected GL codes before form submit
+        // IMPORTANT: Only submit GL codes that are VISIBLE and CHECKED
+        $('#filterForm').on('submit', function(e) {
+            // Collect only VISIBLE and CHECKED GL codes
+            const selectedCodes = [];
+            $('.gl-code-item:visible .gl-checkbox:checked').each(function() {
+                selectedCodes.push($(this).val());
+            });
+
+            // If no GL codes selected, show warning
+            if (selectedCodes.length === 0) {
+                e.preventDefault();
+                alert('Please select at least one GL code from the visible list to continue.');
+                return false;
+            }
+
+            // Set the hidden field value (comma-separated)
+            $('#selectedGLCodesHidden').val(selectedCodes.join(','));
+
+            console.log('Submitting with GL codes (visible & checked only):', selectedCodes);
+            return true;
+        });
+
+        // Auto-detect GL range from data
+        let count4digit = 0, count5digit = 0;
+        $('.gl-code-item').each(function() {
+            const code = parseInt($(this).data('code')) || 0;
+            if (code >= 5000 && code <= 9999) count4digit++;
+            else if (code >= 50000 && code <= 99999) count5digit++;
+        });
+
+        // Select appropriate range based on data
+        if (count4digit > count5digit && count4digit > 0) {
+            $('#range4digit').prop('checked', true);
+        } else if (count5digit > 0) {
+            $('#range5digit').prop('checked', true);
+        } else {
+            $('#rangeAll').prop('checked', true);
+        }
+        applyRangeFilter();
+
+        // GL Range toggle change
+        $('input[name="glRangeToggle"]').change(function() {
+            applyRangeFilter();
+        });
+
+        // Select AI Suggested Only (capital asset GL codes)
+        $('#selectAISuggested').click(function() {
+            // Clear all first
+            $('.gl-checkbox').prop('checked', false);
+            // Select only visible auto-selected (AI suggested) items
+            $('.gl-code-item.auto-selected:visible .gl-checkbox').prop('checked', true);
+            updateSelectionCount();
+        });
+
+        // Select All visible
+        $('#selectAllGL').click(function() {
+            $('.gl-code-item:visible .gl-checkbox').prop('checked', true);
+            updateSelectionCount();
+        });
+
+        // Clear All
+        $('#clearAllGL').click(function() {
+            $('.gl-checkbox').prop('checked', false);
+            updateSelectionCount();
+        });
+
+        // Checkbox change
+        $(document).on('change', '.gl-checkbox', function() {
+            updateSelectionCount();
+        });
+
+        // Click on item row to toggle checkbox
+        $('.gl-code-item').click(function(e) {
+            if (!$(e.target).is('input') && !$(e.target).is('label')) {
+                const checkbox = $(this).find('.gl-checkbox');
+                checkbox.prop('checked', !checkbox.is(':checked'));
+                updateSelectionCount();
+            }
+        });
+
+        // Date quick buttons
+        $('.date-quick-btn').click(function() {
+            const range = $(this).data('range');
+            setDateRange(range);
+            $('.date-quick-btn').removeClass('active btn-primary').addClass('btn-outline-secondary');
+            $(this).removeClass('btn-outline-secondary').addClass('active btn-primary');
+        });
+
+        // Clear dates
+        $('#clearDatesBtn').click(function() {
+            $('#dateFrom').val('');
+            $('#dateTo').val('');
+            $('.date-quick-btn').removeClass('active btn-primary').addClass('btn-outline-secondary');
+        });
+
+        // Preview button
+        $('#previewBtn').click(function() {
+            const btn = $(this);
+            btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> Loading...');
+
+            $.ajax({
+                url: '/api/preview-filter',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(getCurrentFilters()),
+                success: function(data) {
+                    $('#previewCount').text(data.count);
+                    $('#previewValue').text(data.total_value.toLocaleString('en-US', {minimumFractionDigits: 2}));
+                    $('#previewResults').removeClass('d-none');
+
+                    if (data.count === 0) {
+                        $('#previewResults').removeClass('alert-success').addClass('alert-warning');
+                        $('#previewResults h5').html('<i class="bi bi-exclamation-triangle"></i> No Results');
+                    } else {
+                        $('#previewResults').removeClass('alert-warning').addClass('alert-success');
+                        $('#previewResults h5').html('<i class="bi bi-check-circle"></i> Preview Results');
+                    }
+                },
+                error: function() {
+                    alert('Error previewing results. Please try again.');
+                },
+                complete: function() {
+                    btn.prop('disabled', false).html('<i class="bi bi-eye"></i> Preview Results');
+                }
+            });
+        });
+
+        // Load preset
+        $('#presetSelect').change(function() {
+            const name = $(this).val();
+            if (name && window.filterPresets && window.filterPresets[name]) {
+                const preset = window.filterPresets[name];
+                $('#minAmount').val(preset.min_amount || 5000);
+                $('#dateFrom').val(preset.date_from || '');
+                $('#dateTo').val(preset.date_to || '');
+                $('#vendorFilter').val(preset.vendor_filter || '');
+                $('#keywordFilter').val(preset.keyword_filter || '');
+                $('#excludeKeywordsFilter').val(preset.exclude_keywords_filter || '');
+                $('#useSmartFiltering').prop('checked', preset.use_smart_filtering || false);
+                $('#deletePresetBtn').prop('disabled', false);
+            } else {
+                $('#deletePresetBtn').prop('disabled', true);
+            }
+        });
+
+        // Save preset
+        $('#savePresetBtn').click(function() {
+            const name = prompt('Enter a name for this preset:');
+            if (!name) return;
+
+            const filters = getCurrentFilters();
+            filters.name = name;
+
+            $.ajax({
+                url: '/api/filter-presets',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(filters),
+                success: function(data) {
+                    if (data.success) {
+                        alert('Preset saved successfully!');
+                        loadPresets();
+                    }
+                },
+                error: function() {
+                    alert('Error saving preset');
+                }
+            });
+        });
+
+        // Delete preset
+        $('#deletePresetBtn').click(function() {
+            const name = $('#presetSelect').val();
+            if (!name || !confirm(`Delete preset "${name}"?`)) return;
+
+            $.ajax({
+                url: `/api/filter-presets/${encodeURIComponent(name)}`,
+                method: 'DELETE',
+                success: function() {
+                    loadPresets();
+                    $('#presetSelect').val('');
+                    $('#deletePresetBtn').prop('disabled', true);
+                }
+            });
+        });
+
+        // Search transactions
+        $('#searchBtn').click(function() {
+            const query = $('#searchInput').val().trim();
+            if (!query) return;
+
+            $.ajax({
+                url: '/api/search-transactions',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ query: query }),
+                success: function(data) {
+                    let html = `<p>Found <strong>${data.count}</strong> of ${data.total} transactions</p>`;
+
+                    if (data.results.length > 0) {
+                        html += '<table class="table table-sm table-striped"><thead><tr><th>Trans#</th><th>Date</th><th>Vendor</th><th>Description</th><th>Amount</th></tr></thead><tbody>';
+                        data.results.forEach(function(t) {
+                            html += `<tr><td>${t.trans_no || '-'}</td><td>${t.date || '-'}</td><td>${(t.vendor || '').substring(0, 20)}</td><td>${(t.description || '').substring(0, 30)}</td><td>$${parseFloat(t.amount || 0).toLocaleString()}</td></tr>`;
+                        });
+                        html += '</tbody></table>';
+                    } else {
+                        html += '<p class="text-muted">No transactions found matching your search.</p>';
+                    }
+
+                    $('#searchResults').html(html);
+                    $('#searchModal').modal('show');
+                }
+            });
+        });
+
+        $('#searchInput').keypress(function(e) {
+            if (e.which === 13) $('#searchBtn').click();
+        });
+
+        // Detect duplicates
+        $('#detectDuplicatesBtn').click(function() {
+            const btn = $(this);
+            btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> Checking...');
+
+            $.get('/api/detect-duplicates', function(data) {
+                let html = `<p>Found <strong>${data.count}</strong> potential duplicate transactions</p>`;
+
+                if (data.duplicates.length > 0) {
+                    html += '<div class="accordion" id="duplicateAccordion">';
+                    data.duplicates.forEach(function(dup, i) {
+                        html += `
+                            <div class="accordion-item">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#dup${i}">
+                                        <span class="badge bg-warning me-2">Duplicate</span>
+                                        ${dup.original.vendor || 'Unknown'} - $${parseFloat(dup.original.amount || 0).toLocaleString()}
+                                    </button>
+                                </h2>
+                                <div id="dup${i}" class="accordion-collapse collapse" data-bs-parent="#duplicateAccordion">
+                                    <div class="accordion-body">
+                                        <div class="row">
+                                            <div class="col-6"><h6>Original</h6><ul class="small">
+                                                <li>Trans#: ${dup.original.trans_no || '-'}</li>
+                                                <li>Date: ${dup.original.date || '-'}</li>
+                                                <li>Amount: $${parseFloat(dup.original.amount || 0).toLocaleString()}</li>
+                                            </ul></div>
+                                            <div class="col-6"><h6>Duplicate</h6><ul class="small">
+                                                <li>Trans#: ${dup.duplicate.trans_no || '-'}</li>
+                                                <li>Date: ${dup.duplicate.date || '-'}</li>
+                                                <li>Amount: $${parseFloat(dup.duplicate.amount || 0).toLocaleString()}</li>
+                                            </ul></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                    html += '</div>';
+                } else {
+                    html += '<p class="text-success"><i class="bi bi-check-circle"></i> No duplicates detected!</p>';
+                }
+
+                $('#duplicateResults').html(html);
+                $('#duplicatesModal').modal('show');
+            }).always(function() {
+                btn.prop('disabled', false).html('<i class="bi bi-files"></i> Detect Duplicates');
+            });
+        });
+
+        // Create new GL code
+        $('#saveNewGLBtn').click(function() {
+            const code = $('#newGLCode').val().trim();
+            const name = $('#newGLName').val().trim();
+            const category = $('#newGLCategory').val();
+            const isCapital = $('#newGLIsCapital').is(':checked');
+
+            if (!code || !name) {
+                $('#createGLError').text('GL Code and Name are required').removeClass('d-none');
+                return;
+            }
+
+            if (!/^\d+$/.test(code)) {
+                $('#createGLError').text('GL Code must be numeric').removeClass('d-none');
+                return;
+            }
+
+            const btn = $(this);
+            btn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> Creating...');
+
+            $.ajax({
+                url: '/api/gl-codes',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ code, name, category, is_capital: isCapital }),
+                success: function(data) {
+                    if (data.success) {
+                        $('#createGLSuccess').html(`<i class="bi bi-check-circle"></i> GL Code ${code} created!`).removeClass('d-none');
+                        $('#createGLError').addClass('d-none');
+                        setTimeout(() => location.reload(), 1500);
+                    }
+                },
+                error: function(xhr) {
+                    $('#createGLError').text(xhr.responseJSON?.error || 'Error creating GL code').removeClass('d-none');
+                },
+                complete: function() {
+                    btn.prop('disabled', false).html('<i class="bi bi-check-lg"></i> Create GL Code');
+                }
+            });
+        });
+
+        $('#createGLModal').on('show.bs.modal', function() {
+            $('#createGLError, #createGLSuccess').addClass('d-none');
+        });
+
+        // ==================== CAPITAL KEYWORDS MANAGEMENT ====================
+
+        // Load keywords when modal opens
+        $('#keywordsModal').on('show.bs.modal', function() {
+            loadCapitalKeywords();
+        });
+
+        // Load capital keywords from API
+        function loadCapitalKeywords() {
+            $.get('/api/capital-keywords', function(data) {
+                renderKeywordsList('capital', data.capital_keywords || []);
+                renderKeywordsList('exclude', data.exclude_keywords || []);
+                $('#capitalKeywordCount').text(data.capital_keywords?.length || 0);
+                $('#excludeKeywordCount').text(data.exclude_keywords?.length || 0);
+            }).fail(function() {
+                showKeywordsError('Failed to load keywords');
+            });
+        }
+
+        // Render keywords list
+        function renderKeywordsList(type, keywords) {
+            const containerId = type === 'capital' ? '#capitalKeywordsList' : '#excludeKeywordsList';
+            const badgeClass = type === 'capital' ? 'bg-success' : 'bg-danger';
+
+            let html = '';
+            keywords.sort().forEach(keyword => {
+                html += `
+                    <div class="d-flex justify-content-between align-items-center py-1 px-2 border-bottom keyword-item" data-keyword="${keyword}" data-type="${type}">
+                        <span class="badge ${badgeClass} me-2">${keyword}</span>
+                        <button class="btn btn-sm btn-outline-secondary delete-keyword-btn" data-keyword="${keyword}" data-type="${type}" title="Remove keyword">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                `;
+            });
+
+            if (keywords.length === 0) {
+                html = '<p class="text-muted text-center small py-2">No keywords defined</p>';
+            }
+
+            $(containerId).html(html);
+        }
+
+        // Add capital keyword
+        $('#addCapitalKeywordBtn').click(function() {
+            const keyword = $('#newCapitalKeyword').val().trim();
+            if (!keyword) return;
+            addKeyword(keyword, 'capital');
+        });
+
+        // Add capital keyword on Enter
+        $('#newCapitalKeyword').keypress(function(e) {
+            if (e.which === 13) {
+                e.preventDefault();
+                $('#addCapitalKeywordBtn').click();
+            }
+        });
+
+        // Add exclude keyword
+        $('#addExcludeKeywordBtn').click(function() {
+            const keyword = $('#newExcludeKeyword').val().trim();
+            if (!keyword) return;
+            addKeyword(keyword, 'exclude');
+        });
+
+        // Add exclude keyword on Enter
+        $('#newExcludeKeyword').keypress(function(e) {
+            if (e.which === 13) {
+                e.preventDefault();
+                $('#addExcludeKeywordBtn').click();
+            }
+        });
+
+        // Add keyword via API
+        function addKeyword(keyword, type) {
+            hideKeywordsMessages();
+
+            $.ajax({
+                url: '/api/capital-keywords',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ keyword: keyword, type: type }),
+                success: function(data) {
+                    if (data.success) {
+                        showKeywordsSuccess(`Keyword "${keyword}" added to ${type} keywords`);
+                        renderKeywordsList('capital', data.capital_keywords || []);
+                        renderKeywordsList('exclude', data.exclude_keywords || []);
+                        $('#capitalKeywordCount').text(data.capital_keywords?.length || 0);
+                        $('#excludeKeywordCount').text(data.exclude_keywords?.length || 0);
+                        // Clear input
+                        if (type === 'capital') {
+                            $('#newCapitalKeyword').val('');
+                        } else {
+                            $('#newExcludeKeyword').val('');
+                        }
+                    }
+                },
+                error: function(xhr) {
+                    showKeywordsError(xhr.responseJSON?.error || 'Failed to add keyword');
+                }
+            });
+        }
+
+        // Delete keyword (event delegation)
+        $(document).on('click', '.delete-keyword-btn', function() {
+            const keyword = $(this).data('keyword');
+            const type = $(this).data('type');
+            deleteKeyword(keyword, type);
+        });
+
+        // Delete keyword via API
+        function deleteKeyword(keyword, type) {
+            hideKeywordsMessages();
+
+            $.ajax({
+                url: `/api/capital-keywords/${type}/${encodeURIComponent(keyword)}`,
+                method: 'DELETE',
+                success: function(data) {
+                    if (data.success) {
+                        showKeywordsSuccess(`Keyword "${keyword}" removed from ${type} keywords`);
+                        renderKeywordsList('capital', data.capital_keywords || []);
+                        renderKeywordsList('exclude', data.exclude_keywords || []);
+                        $('#capitalKeywordCount').text(data.capital_keywords?.length || 0);
+                        $('#excludeKeywordCount').text(data.exclude_keywords?.length || 0);
+                    }
+                },
+                error: function(xhr) {
+                    showKeywordsError(xhr.responseJSON?.error || 'Failed to delete keyword');
+                }
+            });
+        }
+
+        // Show/hide messages
+        function showKeywordsError(message) {
+            $('#keywordsError').text(message).removeClass('d-none');
+            $('#keywordsSuccess').addClass('d-none');
+        }
+
+        function showKeywordsSuccess(message) {
+            $('#keywordsSuccess').text(message).removeClass('d-none');
+            $('#keywordsError').addClass('d-none');
+            // Auto-hide after 3 seconds
+            setTimeout(function() {
+                $('#keywordsSuccess').addClass('d-none');
+            }, 3000);
+        }
+
+        function hideKeywordsMessages() {
+            $('#keywordsError, #keywordsSuccess').addClass('d-none');
+        }
+    });
+</script>
+{% endblock %}

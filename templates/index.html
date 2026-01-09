@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Capital Addition Tool{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-speedometer2"></i> Dashboard</h1>
+    <p>Welcome to the Capital Addition Tool - Automated Capital Asset Detection System</p>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(30, 58, 95, 0.1); color: var(--primary-color);">
+                <i class="bi bi-file-earmark-spreadsheet"></i>
+            </div>
+            <div class="stat-value">{{ data.total_transactions or 0 }}</div>
+            <div class="stat-label">Total GL Transactions</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(214, 158, 46, 0.1); color: var(--warning-color);">
+                <i class="bi bi-funnel"></i>
+            </div>
+            <div class="stat-value">{{ data.filtered_transactions|length if data.filtered_transactions else 0 }}</div>
+            <div class="stat-label">Potential Assets</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(56, 161, 105, 0.1); color: var(--accent-color);">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-value">{{ data.capital_assets|length if data.capital_assets else 0 }}</div>
+            <div class="stat-label">Validated Assets</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon" style="background: rgba(229, 62, 62, 0.1); color: var(--danger-color);">
+                <i class="bi bi-receipt"></i>
+            </div>
+            <div class="stat-value">{{ data.invoices|length if data.invoices else 0 }}</div>
+            <div class="stat-label">Invoices Uploaded</div>
+        </div>
+    </div>
+</div>
+
+<!-- Workflow Steps -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-diagram-3"></i> Workflow Steps
+    </div>
+    <div class="card-body">
+        <div class="row justify-content-center">
+            <!-- Step 1 -->
+            <div class="col text-center">
+                <div class="step-card p-3 {% if data.gl_uploaded %}border-success{% endif %}">
+                    <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center {% if data.gl_uploaded %}bg-success text-white{% else %}bg-light{% endif %}" style="width: 60px; height: 60px;">
+                        {% if data.gl_uploaded %}
+                            <i class="bi bi-check-lg fs-3"></i>
+                        {% else %}
+                            <span class="fs-4 fw-bold">1</span>
+                        {% endif %}
+                    </div>
+                    <h6>Upload GL</h6>
+                    <p class="small text-muted mb-2">Upload General Ledger</p>
+                    <a href="{{ url_for('upload_gl') }}" class="btn btn-sm {% if data.gl_uploaded %}btn-outline-success{% else %}btn-primary{% endif %}">
+                        {% if data.gl_uploaded %}Uploaded{% else %}Start{% endif %}
+                    </a>
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="col text-center">
+                <div class="step-card p-3">
+                    <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-light" style="width: 60px; height: 60px;">
+                        <span class="fs-4 fw-bold">2</span>
+                    </div>
+                    <h6>Filter & Review</h6>
+                    <p class="small text-muted mb-2">GL Codes & Amount Filter</p>
+                    <a href="{{ url_for('assign_gl_codes') }}" class="btn btn-sm btn-outline-primary">
+                        Go
+                    </a>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="col text-center">
+                <div class="step-card p-3">
+                    <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-light" style="width: 60px; height: 60px;">
+                        <span class="fs-4 fw-bold">3</span>
+                    </div>
+                    <h6>Upload Invoices</h6>
+                    <p class="small text-muted mb-2">Supporting Documents</p>
+                    <a href="{{ url_for('upload_documents') }}" class="btn btn-sm btn-outline-primary">
+                        Go
+                    </a>
+                </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="col text-center">
+                <div class="step-card p-3">
+                    <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-light" style="width: 60px; height: 60px;">
+                        <span class="fs-4 fw-bold">4</span>
+                    </div>
+                    <h6>Validate Assets</h6>
+                    <p class="small text-muted mb-2">Match & Verify</p>
+                    <a href="{{ url_for('validate_assets') }}" class="btn btn-sm btn-outline-primary">
+                        Go
+                    </a>
+                </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="col text-center">
+                <div class="step-card p-3">
+                    <div class="rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center bg-light" style="width: 60px; height: 60px;">
+                        <span class="fs-4 fw-bold">5</span>
+                    </div>
+                    <h6>Final Output</h6>
+                    <p class="small text-muted mb-2">Export Asset List</p>
+                    <a href="{{ url_for('final_output') }}" class="btn btn-sm btn-outline-primary">
+                        Go
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Info -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> What is a Capital Asset?
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Cost <strong>> $5,000</strong> per unit or combined project</li>
+                    <li>Useful life <strong>> 1 year</strong></li>
+                    <li>Examples: HVAC systems, vehicles, equipment, buildings</li>
+                    <li>GL Code range: <strong>5000-9999</strong></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> Quick Start
+            </div>
+            <div class="card-body">
+                <ol class="mb-0">
+                    <li>Upload your General Ledger (Excel/CSV)</li>
+                    <li>Tool will auto-detect or help assign GL codes</li>
+                    <li>Filter transactions > $5,000</li>
+                    <li>Upload supporting invoices</li>
+                    <li>Validate and export final list</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,480 @@
+{
+    "_metadata": {
+        "description": "GL Code Configuration for Capital Addition Tool",
+        "version": "2.1",
+        "last_updated": "2024-01-15",
+        "compliance_standard": "2 CFR 200.313",
+        "total_codes": 42,
+        "capital_codes": 24,
+        "expense_codes": 18
+    },
+    "5065": {
+        "code": "5065",
+        "name": "Capital Outlay - Equipment",
+        "category": "Equipment",
+        "is_capital": true,
+        "useful_life": 7,
+        "depreciation_method": "MACRS",
+        "description": "Major equipment purchases exceeding capitalization threshold"
+    },
+    "5181": {
+        "code": "5181",
+        "name": "HVAC System Purchase/Upgrade",
+        "category": "Building Improvement",
+        "is_capital": true,
+        "useful_life": 15,
+        "depreciation_method": "Straight-Line",
+        "description": "HVAC system installations and major upgrades that extend useful life"
+    },
+    "5320": {
+        "code": "5320",
+        "name": "IT Equipment Purchase",
+        "category": "Technology",
+        "is_capital": true,
+        "useful_life": 5,
+        "depreciation_method": "MACRS",
+        "description": "Computers, servers, network equipment purchases"
+    },
+    "5326": {
+        "code": "5326",
+        "name": "IT Services - Non-Capital",
+        "category": "Technology",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "IT consulting, support services, subscriptions (Operating Expense)"
+    },
+    "5365": {
+        "code": "5365",
+        "name": "Maintenance - Computer",
+        "category": "Technology",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Routine computer maintenance and repairs (Operating Expense)"
+    },
+    "5410": {
+        "code": "5410",
+        "name": "Grounds Maintenance - Landscaping",
+        "category": "Grounds",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Routine landscaping, lawn care, seasonal maintenance (Operating Expense)"
+    },
+    "5415": {
+        "code": "5415",
+        "name": "Grounds Improvement - Capital",
+        "category": "Grounds",
+        "is_capital": true,
+        "useful_life": 15,
+        "depreciation_method": "Straight-Line",
+        "description": "Permanent improvements: retaining walls, parking lots, irrigation systems"
+    },
+    "5450": {
+        "code": "5450",
+        "name": "Building Improvement - Capital",
+        "category": "Building",
+        "is_capital": true,
+        "useful_life": 15,
+        "depreciation_method": "Straight-Line",
+        "description": "Major renovations that extend building useful life or add functionality"
+    },
+    "5455": {
+        "code": "5455",
+        "name": "Building Maintenance - Routine",
+        "category": "Building",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Routine repairs maintaining current condition (Operating Expense)"
+    },
+    "5500": {
+        "code": "5500",
+        "name": "Land Purchase",
+        "category": "Land",
+        "is_capital": true,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Land acquisition - not depreciable"
+    },
+    "5600": {
+        "code": "5600",
+        "name": "Professional Services - Accounting",
+        "category": "Services",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Accounting, audit, consulting fees (Operating Expense)"
+    },
+    "5660": {
+        "code": "5660",
+        "name": "Rehabilitation - Housing Capital",
+        "category": "Housing",
+        "is_capital": true,
+        "useful_life": 15,
+        "depreciation_method": "Straight-Line",
+        "description": "Major housing rehabilitation extending useful life"
+    },
+    "5662": {
+        "code": "5662",
+        "name": "Rehabilitation - Emergency Capital",
+        "category": "Housing",
+        "is_capital": true,
+        "useful_life": 15,
+        "depreciation_method": "Straight-Line",
+        "description": "Emergency rehabilitation projects (capital improvements)"
+    },
+    "5700": {
+        "code": "5700",
+        "name": "Vehicle Purchase - Capital",
+        "category": "Vehicle",
+        "is_capital": true,
+        "useful_life": 5,
+        "depreciation_method": "MACRS",
+        "description": "Vehicle acquisitions (cars, trucks, vans, buses)"
+    },
+    "5705": {
+        "code": "5705",
+        "name": "Vehicle Operating Expense",
+        "category": "Vehicle",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Fuel, maintenance, repairs, registration (Operating Expense)"
+    },
+    "5800": {
+        "code": "5800",
+        "name": "Furniture & Fixtures - Capital",
+        "category": "Furniture",
+        "is_capital": true,
+        "useful_life": 7,
+        "depreciation_method": "MACRS",
+        "description": "Office furniture exceeding capitalization threshold"
+    },
+    "5810": {
+        "code": "5810",
+        "name": "Supplies - Non-Edible",
+        "category": "Supplies",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Consumable supplies (Operating Expense)"
+    },
+    "5825": {
+        "code": "5825",
+        "name": "Supplies - Office",
+        "category": "Supplies",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Office supplies (Operating Expense)"
+    },
+    "5900": {
+        "code": "5900",
+        "name": "Software License - Capital",
+        "category": "Software",
+        "is_capital": true,
+        "useful_life": 3,
+        "depreciation_method": "Straight-Line",
+        "description": "Perpetual software licenses exceeding threshold"
+    },
+    "5905": {
+        "code": "5905",
+        "name": "Software Subscription - Operating",
+        "category": "Software",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "SaaS subscriptions, cloud services (Operating Expense)"
+    },
+    "8015": {
+        "code": "8015",
+        "name": "Recreation Equipment - Capital",
+        "category": "Recreation",
+        "is_capital": true,
+        "useful_life": 10,
+        "depreciation_method": "Straight-Line",
+        "description": "Playground equipment, bleachers, gym equipment"
+    },
+    "1500": {
+        "code": "1500",
+        "name": "Fixed Assets - Land",
+        "category": "Land",
+        "is_capital": true,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Balance sheet - Land assets"
+    },
+    "1510": {
+        "code": "1510",
+        "name": "Fixed Assets - Buildings",
+        "category": "Buildings",
+        "is_capital": true,
+        "useful_life": 39,
+        "depreciation_method": "Straight-Line",
+        "description": "Balance sheet - Building assets"
+    },
+    "1520": {
+        "code": "1520",
+        "name": "Fixed Assets - Equipment",
+        "category": "Equipment",
+        "is_capital": true,
+        "useful_life": 7,
+        "depreciation_method": "MACRS",
+        "description": "Balance sheet - Equipment assets"
+    },
+    "1530": {
+        "code": "1530",
+        "name": "Fixed Assets - Vehicles",
+        "category": "Vehicle",
+        "is_capital": true,
+        "useful_life": 5,
+        "depreciation_method": "MACRS",
+        "description": "Balance sheet - Vehicle assets"
+    },
+    "1540": {
+        "code": "1540",
+        "name": "Fixed Assets - Furniture",
+        "category": "Furniture",
+        "is_capital": true,
+        "useful_life": 7,
+        "depreciation_method": "MACRS",
+        "description": "Balance sheet - Furniture & fixtures"
+    },
+    "3434": {
+        "code": "3434",
+        "name": "Custom GL Code",
+        "category": "Other",
+        "is_capital": true,
+        "useful_life": 10,
+        "depreciation_method": "Straight-Line",
+        "description": "User-defined GL code"
+    },
+
+    "5100": {
+        "code": "5100",
+        "name": "Construction In Progress",
+        "category": "Construction",
+        "is_capital": true,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Construction costs - capitalize when project complete"
+    },
+    "5105": {
+        "code": "5105",
+        "name": "Contractor Services - Capital Project",
+        "category": "Construction",
+        "is_capital": true,
+        "useful_life": 15,
+        "depreciation_method": "Straight-Line",
+        "description": "Contractor costs for capital improvement projects"
+    },
+    "5110": {
+        "code": "5110",
+        "name": "Contractor Services - Repairs",
+        "category": "Construction",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Contractor costs for routine repairs (Operating Expense)"
+    },
+    "5200": {
+        "code": "5200",
+        "name": "Heavy Equipment - Capital",
+        "category": "Equipment",
+        "is_capital": true,
+        "useful_life": 10,
+        "depreciation_method": "MACRS",
+        "description": "Tractors, backhoes, forklifts, generators"
+    },
+    "5205": {
+        "code": "5205",
+        "name": "Equipment Rental",
+        "category": "Equipment",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Short-term equipment rental (Operating Expense)"
+    },
+    "5210": {
+        "code": "5210",
+        "name": "Small Tools & Equipment",
+        "category": "Equipment",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Hand tools, small equipment under threshold (Operating Expense)"
+    },
+    "5420": {
+        "code": "5420",
+        "name": "Fencing - Capital",
+        "category": "Grounds",
+        "is_capital": true,
+        "useful_life": 10,
+        "depreciation_method": "Straight-Line",
+        "description": "Permanent fencing installations"
+    },
+    "5425": {
+        "code": "5425",
+        "name": "Fencing Repairs",
+        "category": "Grounds",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Fence repairs and maintenance (Operating Expense)"
+    },
+    "5460": {
+        "code": "5460",
+        "name": "Roof Replacement - Capital",
+        "category": "Building",
+        "is_capital": true,
+        "useful_life": 20,
+        "depreciation_method": "Straight-Line",
+        "description": "Full roof replacement extending building life"
+    },
+    "5465": {
+        "code": "5465",
+        "name": "Roof Repairs",
+        "category": "Building",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Roof patch repairs, leak fixes (Operating Expense)"
+    },
+    "5470": {
+        "code": "5470",
+        "name": "Plumbing - Capital Upgrade",
+        "category": "Building",
+        "is_capital": true,
+        "useful_life": 15,
+        "depreciation_method": "Straight-Line",
+        "description": "Complete plumbing system replacement"
+    },
+    "5475": {
+        "code": "5475",
+        "name": "Plumbing Repairs",
+        "category": "Building",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Routine plumbing repairs (Operating Expense)"
+    },
+    "5480": {
+        "code": "5480",
+        "name": "Electrical - Capital Upgrade",
+        "category": "Building",
+        "is_capital": true,
+        "useful_life": 20,
+        "depreciation_method": "Straight-Line",
+        "description": "Electrical system upgrade/rewiring"
+    },
+    "5485": {
+        "code": "5485",
+        "name": "Electrical Repairs",
+        "category": "Building",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Routine electrical repairs (Operating Expense)"
+    },
+    "5710": {
+        "code": "5710",
+        "name": "Vehicle Lease",
+        "category": "Vehicle",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Vehicle lease payments (Operating Expense)"
+    },
+    "6000": {
+        "code": "6000",
+        "name": "Utilities - Electric",
+        "category": "Utilities",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Electric utility expense (NEVER capital)"
+    },
+    "6010": {
+        "code": "6010",
+        "name": "Utilities - Gas",
+        "category": "Utilities",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Gas utility expense (NEVER capital)"
+    },
+    "6020": {
+        "code": "6020",
+        "name": "Utilities - Water/Sewer",
+        "category": "Utilities",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Water and sewer utility expense (NEVER capital)"
+    },
+    "6100": {
+        "code": "6100",
+        "name": "Rent - Building",
+        "category": "Rent",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Building/office rent (NEVER capital)"
+    },
+    "6110": {
+        "code": "6110",
+        "name": "Rent - Equipment",
+        "category": "Rent",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Equipment rental (NEVER capital)"
+    },
+    "7000": {
+        "code": "7000",
+        "name": "Salaries & Wages",
+        "category": "Payroll",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Employee salaries (NEVER capital)"
+    },
+    "7100": {
+        "code": "7100",
+        "name": "Employee Benefits",
+        "category": "Payroll",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Health insurance, retirement (NEVER capital)"
+    },
+    "5915": {
+        "code": "5915",
+        "name": "Security System - Capital",
+        "category": "Technology",
+        "is_capital": true,
+        "useful_life": 7,
+        "depreciation_method": "MACRS",
+        "description": "Security cameras, access control systems"
+    },
+    "5920": {
+        "code": "5920",
+        "name": "Telephone System - Capital",
+        "category": "Technology",
+        "is_capital": true,
+        "useful_life": 5,
+        "depreciation_method": "MACRS",
+        "description": "PBX systems, VoIP infrastructure"
+    },
+    "5925": {
+        "code": "5925",
+        "name": "Telephone Service",
+        "category": "Technology",
+        "is_capital": false,
+        "useful_life": 0,
+        "depreciation_method": "None",
+        "description": "Monthly phone service (Operating Expense)"
+    }
+}
